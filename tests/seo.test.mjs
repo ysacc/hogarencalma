@@ -4,9 +4,9 @@ import {readFileSync,existsSync} from "node:fs";
 import {GUIDES} from "../src/lib/guides.ts";
 import {SERVICES,ZONES,SITE_URL} from "../src/lib/catalog.ts";
 
-test("sitio exportado: doce URLs de búsqueda distintas, sin admin ni testimonios ficticios",()=>{
+test("sitio exportado: trece URLs de búsqueda distintas, sin admin ni testimonios ficticios",()=>{
  const paths=["/",...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
- assert.equal(paths.length,12);
+ assert.equal(paths.length,13);
  const sitemap=readFileSync("out/sitemap.xml","utf8");
  const titles=new Set;
  for(const path of paths){
@@ -39,4 +39,5 @@ test("guías y zonas conectan la consulta contextual con el WhatsApp comercial",
   assert.ok(html.includes("wa.me/51928577224"));
  }
  assert.equal(readFileSync("out/google54685175e2973614.html","utf8"),"google-site-verification: google54685175e2973614.html");
+ const home=readFileSync("out/index.html","utf8");assert.ok(home.split("<body")[0].includes('name="google-site-verification" content="lkPX0M2cu2gDIBdFjoJqv1zsZkECH80KBTzOX6zY3Ig"'));
 });
