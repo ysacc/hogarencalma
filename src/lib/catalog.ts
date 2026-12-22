@@ -34,9 +34,18 @@ export const SERVICES = [
 ] as const;
 
 export const ZONES = [
-  {slug:"ate", name:"Ate", short:"Santa Clara, Vitarte y alrededores", intro:"Si buscas limpieza por horas en Ate, indícanos la urbanización o sector y una referencia del distrito. Esto ayuda a estimar el traslado y confirmar una persona disponible.",tip:"Para zonas como Santa Clara o Huaycán, confirma el sector antes de reservar: las distancias dentro de Ate pueden modificar el traslado y la tarifa."},
-  {slug:"santa-anita", name:"Santa Anita", short:"Casas y departamentos", intro:"Consulta una visita de mantenimiento para tu casa o departamento en Santa Anita. Cuéntanos cuántas habitaciones y baños tiene el espacio para priorizar las tareas.",tip:"Si vives en un condominio, confirma las instrucciones de ingreso y los implementos disponibles antes de definir el horario."},
-  {slug:"chorrillos", name:"Chorrillos", short:"Cobertura previa confirmación", intro:"También puedes consultar limpieza de mantenimiento en Chorrillos. Antes de reservar, verificamos el traslado y la disponibilidad de personal para la fecha que necesitas.",tip:"Indícanos el sector de Chorrillos y si tienes un horario límite de ingreso. La tarifa final puede ser diferente según el desplazamiento."},
+  {slug:"ate", name:"Ate", short:"Santa Clara, Vitarte y alrededores", intro:"Si buscas limpieza por horas en Ate, indícanos la urbanización o sector y una referencia del distrito. Esto ayuda a estimar el traslado y confirmar una persona disponible.",tip:"Para zonas como Santa Clara o Huaycán, confirma el sector antes de reservar: las distancias dentro de Ate pueden modificar el traslado y la tarifa.",faqs:[
+    {q:"¿Puedo consultar una limpieza en Santa Clara o Huaycán?",a:"Sí, podemos revisar una consulta indicando sector, referencia y horario. El desplazamiento y la agenda pueden afectar cobertura y cotización."},
+    {q:"¿Cuánto cuesta la limpieza por horas en Ate?",a:"La referencia de mantenimiento es S/90 por cuatro horas. Primero verificamos el sector de Ate, las tareas y los insumos necesarios para confirmar la tarifa."}
+  ]},
+  {slug:"santa-anita", name:"Santa Anita", short:"Casas y departamentos", intro:"Consulta una visita de mantenimiento para tu casa o departamento en Santa Anita. Cuéntanos cuántas habitaciones y baños tiene el espacio para priorizar las tareas.",tip:"Si vives en un condominio, confirma las instrucciones de ingreso y los implementos disponibles antes de definir el horario.",faqs:[
+    {q:"¿Puedo pedir limpieza de departamento en Santa Anita?",a:"Sí, consulta indicando dormitorios, baños, ascensor o escalera y reglas de ingreso del edificio. Acudimos únicamente tras confirmar el alcance y el acceso."},
+    {q:"¿Puedo solicitar apoyo semanal en Santa Anita?",a:"Consulta la fecha y franja que prefieres para una primera visita. Después podemos evaluar una rutina según la disponibilidad de personal y las tareas acordadas."}
+  ]},
+  {slug:"chorrillos", name:"Chorrillos", short:"Cobertura previa confirmación", intro:"También puedes consultar limpieza de mantenimiento en Chorrillos. Antes de reservar, verificamos el traslado y la disponibilidad de personal para la fecha que necesitas.",tip:"Indícanos el sector de Chorrillos y si tienes un horario límite de ingreso. La tarifa final puede ser diferente según el desplazamiento.",faqs:[
+    {q:"¿Atienden Chorrillos sin reserva previa?",a:"No garantizamos una visita inmediata. Primero confírmanos el sector, el día y el horario, para que revisemos el desplazamiento y la disponibilidad."},
+    {q:"¿La tarifa de cuatro horas aplica en Chorrillos?",a:"S/90 por cuatro horas es nuestra referencia de mantenimiento. Para Chorrillos cotizamos el traslado y las necesidades de la visita antes de confirmar."}
+  ]},
 ] as const;
 
 export const FAQ = [

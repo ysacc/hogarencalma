@@ -1,13 +1,14 @@
 "use client";
 import { useState, useEffect, type FormEvent } from "react";
 import { SERVICES, ZONES, type ServiceSlug } from "@/lib/catalog";
-import { bookingUrl, limaToday, validateBooking, SLOTS, PROPERTY_TYPES, PRODUCTS, type BookingInput } from "@/lib/booking";
+import { bookingUrl, limaToday, validateBooking, SLOTS, PROPERTY_TYPES, PRODUCTS, DISCOVERY_SOURCES, type BookingInput } from "@/lib/booking";
 import { ArrowRight, Calendar, CheckCircle2, Clock } from "lucide-react";
 
-export function BookingForm({ initialService="limpieza-mantenimiento", initialDistrict="" }: {initialService?:ServiceSlug; initialDistrict?:string}) {
+export function BookingForm({ initialService="limpieza-mantenimiento", initialDistrict="", origin }: {initialService?:ServiceSlug; initialDistrict?:string; origin?:string}) {
   const [input,setInput] = useState<BookingInput>({
     service:initialService,district:initialDistrict,property:"Por definir",size:"",date:"",slot:"Por coordinar",products:"Por definir",name:"",notes:""
   });
+  const [discovery,setDiscovery]=useState<string>("Por indicar");
   const [today,setToday]=useState("");
   const [prepared,setPrepared]=useState<string|null>(null);
   const [error,setError]=useState("");
@@ -30,7 +31,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
       setError("Revisa el nombre, distrito y una fecha válida de hoy en adelante.");
       return;
     }
-    setPrepared(bookingUrl(input));
+    setPrepared(bookingUrl(input,origin,discovery));
   }
   return <div className="booking-shell" id="reservar">
     <div className="booking-intro">
@@ -57,11 +58,12 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
         <div className="field-grid"><label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
         <label>Ambientes o tamaño<input maxLength={100} placeholder="Ej. 2 dormitorios, 1 baño" value={input.size} onChange={e=>change("size",e.target.value)}/></label></div>
         <label>Productos e implementos<select value={input.products} onChange={e=>change("products",e.target.value)}>{PRODUCTS.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>¿Cómo nos conociste? (opcional)<select value={discovery} onChange={e=>{setDiscovery(e.target.value);setPrepared(null)}}>{DISCOVERY_SOURCES.map(s=><option key={s}>{s}</option>)}</select></label>
         <label>¿Algo que debamos priorizar?<textarea maxLength={400} rows={3} value={input.notes} placeholder="Ej. cocina y baños. Evita escribir tu dirección exacta aquí." onChange={e=>change("notes",e.target.value)}/></label>
       </div></details>
       {error&&<p className="form-error" role="alert">{error}</p>}
       {prepared ? <div className="prepared" role="status"><CheckCircle2 size={22}/><div><strong>Consulta lista, aún no enviada</strong><p>Abre WhatsApp, revisa el resumen y envíalo para que podamos confirmarte.</p><a className="button primary" href={prepared} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={18}/></a></div></div> : <button className="button primary form-cta" type="submit"><Calendar size={19}/> Preparar solicitud <ArrowRight size={18}/></button>}
-      <p className="small-print">No almacenamos tu formulario en esta web. Tú decides si lo envías por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>
+      <p className="small-print">No almacenamos tu formulario. El mensaje incluye la página de origen y, si lo eliges, cómo nos conociste; puedes revisarlo y decidir si lo envías por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>
     </form>
   </div>
 }
