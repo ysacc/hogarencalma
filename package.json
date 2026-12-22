@@ -1,5 +1,8 @@
 {
-  "dependencies": {
-    "lucide-react": "^1.94.0"
-  }
+  "name": "hogarencalma",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {"dev":"next dev","build":"next build --webpack","start":"next start","typecheck":"tsc --noEmit","test":"node --experimental-strip-types --test tests/*.test.mjs"},
+  "dependencies": {"next":"16.2.11","react":"19.1.0","react-dom":"19.1.0","lucide-react":"^1.94.0"},
+  "devDependencies":{"typescript":"^5.9.3","@types/node":"^22","@types/react":"^19","@types/react-dom":"^19"}
 }

@@ -1,0 +1,68 @@
+"use client";
+import { useState, useEffect, type FormEvent } from "react";
+import { SERVICES, ZONES, type ServiceSlug } from "@/lib/catalog";
+import { bookingUrl, limaToday, validateBooking, SLOTS, PROPERTY_TYPES, PRODUCTS, type BookingInput } from "@/lib/booking";
+import { ArrowRight, Calendar, CheckCircle2, Clock } from "lucide-react";
+
+export function BookingForm({ initialService="limpieza-mantenimiento", initialDistrict="" }: {initialService?:ServiceSlug; initialDistrict?:string}) {
+  const [input,setInput] = useState<BookingInput>({
+    service:initialService,district:initialDistrict,property:"Departamento",size:"",date:"",slot:"Por coordinar",products:"Por definir",name:"",notes:""
+  });
+  const [today,setToday]=useState("");
+  const [prepared,setPrepared]=useState<string|null>(null);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    setToday(limaToday());
+    function choose(e:Event) {
+      const choice=(e as CustomEvent<ServiceSlug>).detail;
+      if(SERVICES.some(s=>s.slug===choice))setInput(i=>({...i,service:choice}));
+    }
+    window.addEventListener("hogar-service",choose);
+    return ()=>window.removeEventListener("hogar-service",choose);
+  },[]);
+  function change<K extends keyof BookingInput>(key:K,value:BookingInput[K]){
+    setInput(prev=>({...prev,[key]:value}));setPrepared(null);setError("");
+  }
+  const selected=SERVICES.find(s=>s.slug===input.service) ?? SERVICES[0];
+  function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!validateBooking(input)){
+      setError("Revisa el nombre, distrito y una fecha válida de hoy en adelante.");
+      return;
+    }
+    setPrepared(bookingUrl(input));
+  }
+  return <div className="booking-shell" id="reservar">
+    <div className="booking-intro">
+      <p className="eyebrow">TU PRÓXIMO MOMENTO DE CALMA</p>
+      <h2>Organiza tu visita.</h2>
+      <p>Cuéntanos qué necesitas. Revisamos horarios y personal disponible, y te confirmamos el precio antes de reservar.</p>
+      <div className="summary-card">
+        <div className="summary-top"><Clock size={21}/><span>Servicio elegido</span></div>
+        <h3>{selected.title}</h3><p>{selected.duration}</p>
+        <div className="price-summary">{selected.price ? <><strong>S/ {selected.price}</strong><span>precio referencial</span></> : <strong>A cotizar</strong>}</div>
+        <p className="muted">La zona, insumos y tareas pueden cambiar la tarifa. El envío de la consulta no confirma la visita ni cobra dinero.</p>
+      </div>
+    </div>
+    <form className="booking-form" onSubmit={submit}>
+      <h3>Solicita una cotización</h3>
+      <div className="field-grid">
+        <label>Servicio<select value={input.service} onChange={e=>change("service",e.target.value as ServiceSlug)}>{SERVICES.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</select></label>
+        <label>Distrito o sector<input list="districts" value={input.district} placeholder="Ej. Santa Clara, Ate" maxLength={80} required onChange={e=>change("district",e.target.value)}/><datalist id="districts">{ZONES.map(z=><option key={z.slug} value={z.name}/>)}</datalist></label>
+        <label>Fecha preferida<input type="date" min={today||undefined} required value={input.date} onChange={e=>change("date",e.target.value)}/></label>
+        <label>Horario preferido<select value={input.slot} onChange={e=>change("slot",e.target.value)}>{SLOTS.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Ambientes o tamaño <span className="optional">opcional</span><input maxLength={100} placeholder="Ej. 2 dormitorios, 1 baño" value={input.size} onChange={e=>change("size",e.target.value)}/></label>
+      </div>
+      <label>Productos e implementos<select value={input.products} onChange={e=>change("products",e.target.value)}>{PRODUCTS.map(s=><option key={s}>{s}</option>)}</select></label>
+      <label>Tu nombre<input autoComplete="given-name" maxLength={80} required value={input.name} placeholder="¿Cómo te llamas?" onChange={e=>change("name",e.target.value)}/></label>
+      <label>¿Algo que debamos priorizar? <span className="optional">opcional</span><textarea maxLength={400} rows={3} value={input.notes} placeholder="Ej. cocina y baños. Evita escribir tu dirección exacta aquí." onChange={e=>change("notes",e.target.value)}/></label>
+      {error&&<p className="form-error" role="alert">{error}</p>}
+      {prepared ? <div className="prepared" role="status"><CheckCircle2 size={22}/><div><strong>Consulta lista, aún no enviada</strong><p>Abre WhatsApp, revisa el resumen y envíalo para que podamos confirmarte.</p><a className="button primary" href={prepared} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={18}/></a></div></div> : <button className="button primary form-cta" type="submit"><Calendar size={19}/> Preparar solicitud <ArrowRight size={18}/></button>}
+      <p className="small-print">No almacenamos tu formulario en esta web. Tú decides si lo envías por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>
+    </form>
+  </div>
+}
+export function SelectService({service,children}:{service:ServiceSlug;children:React.ReactNode}){
+  return <a href="#reservar" className="button secondary" onClick={()=>window.dispatchEvent(new CustomEvent("hogar-service",{detail:service}))}>{children}<ArrowRight size={17}/></a>
+}
