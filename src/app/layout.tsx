@@ -6,6 +6,7 @@ import "./globals.css";
 
 export const metadata:Metadata={
   metadataBase:new URL(SITE_URL),
+  verification:{google:"lkPX0M2cu2gDIBdFjoJqv1zsZkECH80KBTzOX6zY3Ig"},
   title:{default:"Limpieza de casas y departamentos en Lima | Hogar en Calma",template:"%s | Hogar en Calma"},
   description:"Consulta limpieza de mantenimiento, profunda y recurrente en Lima. Cotiza por WhatsApp según tu distrito, fecha y necesidades.",
   robots:{index:true,follow:true},
