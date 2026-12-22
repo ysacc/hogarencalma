@@ -1,0 +1,1 @@
+export default function Page() { return <div>Hogar en Calma</div>; }
