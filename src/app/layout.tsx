@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_URL, BRAND } from "@/lib/catalog";
 import { Header, Footer, FloatingContact } from "@/components/SiteLayout";
+import "@fontsource-variable/manrope";
 import "./globals.css";
 
 export const metadata:Metadata={

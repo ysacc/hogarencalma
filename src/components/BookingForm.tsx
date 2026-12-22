@@ -6,7 +6,7 @@ import { ArrowRight, Calendar, CheckCircle2, Clock } from "lucide-react";
 
 export function BookingForm({ initialService="limpieza-mantenimiento", initialDistrict="" }: {initialService?:ServiceSlug; initialDistrict?:string}) {
   const [input,setInput] = useState<BookingInput>({
-    service:initialService,district:initialDistrict,property:"Departamento",size:"",date:"",slot:"Por coordinar",products:"Por definir",name:"",notes:""
+    service:initialService,district:initialDistrict,property:"Por definir",size:"",date:"",slot:"Por coordinar",products:"Por definir",name:"",notes:""
   });
   const [today,setToday]=useState("");
   const [prepared,setPrepared]=useState<string|null>(null);
@@ -15,7 +15,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
     setToday(limaToday());
     function choose(e:Event) {
       const choice=(e as CustomEvent<ServiceSlug>).detail;
-      if(SERVICES.some(s=>s.slug===choice))setInput(i=>({...i,service:choice}));
+      if(SERVICES.some(s=>s.slug===choice)){setInput(i=>({...i,service:choice}));setPrepared(null);setError("");}
     }
     window.addEventListener("hogar-service",choose);
     return ()=>window.removeEventListener("hogar-service",choose);
@@ -51,12 +51,14 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
         <label>Distrito o sector<input list="districts" value={input.district} placeholder="Ej. Santa Clara, Ate" maxLength={80} required onChange={e=>change("district",e.target.value)}/><datalist id="districts">{ZONES.map(z=><option key={z.slug} value={z.name}/>)}</datalist></label>
         <label>Fecha preferida<input type="date" min={today||undefined} required value={input.date} onChange={e=>change("date",e.target.value)}/></label>
         <label>Horario preferido<select value={input.slot} onChange={e=>change("slot",e.target.value)}>{SLOTS.map(s=><option key={s}>{s}</option>)}</select></label>
-        <label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
-        <label>Ambientes o tamaño <span className="optional">opcional</span><input maxLength={100} placeholder="Ej. 2 dormitorios, 1 baño" value={input.size} onChange={e=>change("size",e.target.value)}/></label>
       </div>
-      <label>Productos e implementos<select value={input.products} onChange={e=>change("products",e.target.value)}>{PRODUCTS.map(s=><option key={s}>{s}</option>)}</select></label>
       <label>Tu nombre<input autoComplete="given-name" maxLength={80} required value={input.name} placeholder="¿Cómo te llamas?" onChange={e=>change("name",e.target.value)}/></label>
-      <label>¿Algo que debamos priorizar? <span className="optional">opcional</span><textarea maxLength={400} rows={3} value={input.notes} placeholder="Ej. cocina y baños. Evita escribir tu dirección exacta aquí." onChange={e=>change("notes",e.target.value)}/></label>
+      <details className="quote-details"><summary>Cuéntanos más de tu hogar <span>Opcional</span></summary><div className="quote-details-body">
+        <div className="field-grid"><label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Ambientes o tamaño<input maxLength={100} placeholder="Ej. 2 dormitorios, 1 baño" value={input.size} onChange={e=>change("size",e.target.value)}/></label></div>
+        <label>Productos e implementos<select value={input.products} onChange={e=>change("products",e.target.value)}>{PRODUCTS.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>¿Algo que debamos priorizar?<textarea maxLength={400} rows={3} value={input.notes} placeholder="Ej. cocina y baños. Evita escribir tu dirección exacta aquí." onChange={e=>change("notes",e.target.value)}/></label>
+      </div></details>
       {error&&<p className="form-error" role="alert">{error}</p>}
       {prepared ? <div className="prepared" role="status"><CheckCircle2 size={22}/><div><strong>Consulta lista, aún no enviada</strong><p>Abre WhatsApp, revisa el resumen y envíalo para que podamos confirmarte.</p><a className="button primary" href={prepared} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={18}/></a></div></div> : <button className="button primary form-cta" type="submit"><Calendar size={19}/> Preparar solicitud <ArrowRight size={18}/></button>}
       <p className="small-print">No almacenamos tu formulario en esta web. Tú decides si lo envías por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>

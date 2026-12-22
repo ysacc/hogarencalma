@@ -1,7 +1,7 @@
 import { PHONE, SERVICES, type ServiceSlug } from "./catalog.ts";
 
 export const SLOTS = ["Por coordinar","Mañana","Tarde"] as const;
-export const PROPERTY_TYPES = ["Departamento","Casa","Otro espacio"] as const;
+export const PROPERTY_TYPES = ["Por definir","Departamento","Casa","Otro espacio"] as const;
 export const PRODUCTS = ["Tengo productos y utensilios","Necesito cotizar insumos","Por definir"] as const;
 
 export interface BookingInput {
