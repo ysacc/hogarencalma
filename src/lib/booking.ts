@@ -23,7 +23,8 @@ export function validateBooking(input: BookingInput, today=limaToday()) {
     SLOTS.includes(input.slot as typeof SLOTS[number]) && PRODUCTS.includes(input.products as typeof PRODUCTS[number]) &&
     validDate(input.date,today) && input.size.length<=100 && input.notes.length<=400;
 }
-export function bookingMessage(input: BookingInput) {
+export const DISCOVERY_SOURCES = ["Por indicar","Google / Maps","Instagram","Facebook","WhatsApp","Recomendación","Otro"] as const;
+export function bookingMessage(input: BookingInput, origin?: string, discovery?: string) {
   const service = SERVICES.find(s=>s.slug===input.service);
   if(!service) throw new Error("Servicio no válido");
   return [
@@ -37,11 +38,13 @@ export function bookingMessage(input: BookingInput) {
     `Horario preferido: ${input.slot}`,
     `Insumos: ${input.products}`,
     ...(input.notes.trim() ? [`Prioridades: ${input.notes.trim()}`] : []),
+    ...(origin ? [`Consulta desde: ${origin}`] : []),
+    ...(discovery && discovery !== "Por indicar" && DISCOVERY_SOURCES.includes(discovery as typeof DISCOVERY_SOURCES[number]) ? [`Cómo nos conoció: ${discovery}`] : []),
     "¿Pueden confirmar disponibilidad, alcance y tarifa final?"
   ].join("\n");
 }
-export function bookingUrl(input: BookingInput) {
-  return `https://wa.me/${PHONE}?text=${encodeURIComponent(bookingMessage(input))}`;
+export function bookingUrl(input: BookingInput, origin?: string, discovery?:string) {
+  return `https://wa.me/${PHONE}?text=${encodeURIComponent(bookingMessage(input,origin,discovery))}`;
 }
 export function contactUrl(message="Hola Hogar en Calma, quiero consultar un servicio de limpieza.") {
   return `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;

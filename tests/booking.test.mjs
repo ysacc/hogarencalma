@@ -10,3 +10,10 @@ test("rechaza fecha anterior, imposible, nombre vacío y servicio inválido",()=
  assert.equal(validDate("2026-02-30","2026-01-01"),false);assert.equal(validDate("2026-12-20","2026-12-21"),false);assert.equal(validateBooking({...input,name:" "},"2026-12-21"),false);assert.equal(validateBooking({...input,service:"falso"},"2026-12-21"),false);
 });
 test("fecha local Lima antes de medianoche",()=>assert.equal(limaToday(new Date("2026-12-22T04:59:00Z")),"2026-12-21"));
+
+test("atribución explícita sin inventar canal ni almacenar datos",()=>{
+ const m=bookingMessage(input,"Zona: Chorrillos","Google / Maps");
+ assert.match(m,/Consulta desde: Zona: Chorrillos/);assert.match(m,/Cómo nos conoció: Google \/ Maps/);
+ assert.ok(!bookingMessage(input,"Inicio","Por indicar").includes("Cómo nos conoció"));
+ assert.ok(!bookingMessage(input,"Inicio","canal inválido").includes("Cómo nos conoció"));
+});
