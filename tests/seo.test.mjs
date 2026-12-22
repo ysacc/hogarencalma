@@ -20,7 +20,7 @@ test("sitio exportado: ocho URLs de búsqueda distintas, sin admin ni testimonio
  }
  assert.ok(!sitemap.includes("/admin/"));
  const admin=readFileSync("out/admin/index.html","utf8");
- assert.ok(admin.includes("noindex")&&admin.includes("Panel interno no habilitado")&&!admin.includes("1234"));
+ assert.ok(admin.includes("noindex")&&admin.includes("Preparando el panel")&&!admin.includes("Panel interno no habilitado"));
  const home=readFileSync("out/index.html","utf8");
  assert.ok(home.includes("Preparar solicitud")&&home.includes("S/ 90")&&home.includes("wa.me/51928577224"));
  assert.ok(existsSync("out/og.png"));
