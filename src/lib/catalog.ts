@@ -1,4 +1,4 @@
-export const BRAND = "Hogar en Calma";
+export const BRAND = "LimpiaGo";
 export const PHONE = "51928577224";
 export const PHONE_DISPLAY = "+51 928 577 224";
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hogarencalma.vercel.app").replace(/\/$/, "");
