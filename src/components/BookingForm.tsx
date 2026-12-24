@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, type FormEvent } from "react";
-import { SERVICES, ZONES, type ServiceSlug } from "@/lib/catalog";
+import { SERVICES, ZONES, HOURLY_PLANS, type ServiceSlug } from "@/lib/catalog";
 import { bookingUrl, limaToday, validateBooking, SLOTS, PROPERTY_TYPES, PRODUCTS, DISCOVERY_SOURCES, type BookingInput } from "@/lib/booking";
 import { ArrowRight, Calendar, CheckCircle2, Clock } from "lucide-react";
 
@@ -16,14 +16,17 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
     setToday(limaToday());
     function choose(e:Event) {
       const choice=(e as CustomEvent<ServiceSlug>).detail;
-      if(SERVICES.some(s=>s.slug===choice)){setInput(i=>({...i,service:choice}));setPrepared(null);setError("");}
+      if(SERVICES.some(s=>s.slug===choice)){setInput(i=>({...i,service:choice,hours:undefined}));setPrepared(null);setError("");}
     }
+    function chooseHours(e:Event){ const hours=(e as CustomEvent<number>).detail; if(HOURLY_PLANS.some(p=>p.hours===hours)){setInput(i=>({...i,service:"limpieza-mantenimiento",hours}));setPrepared(null);setError("");} }
+    window.addEventListener("limpiago-hours",chooseHours);
     window.addEventListener("hogar-service",choose);
-    return ()=>window.removeEventListener("hogar-service",choose);
+    return ()=>{window.removeEventListener("hogar-service",choose);window.removeEventListener("limpiago-hours",chooseHours);};
   },[]);
   function change<K extends keyof BookingInput>(key:K,value:BookingInput[K]){
-    setInput(prev=>({...prev,[key]:value}));setPrepared(null);setError("");
+    setInput(prev=>({...prev,[key]:value,...(key==="service"?{hours:undefined}:{})}));setPrepared(null);setError("");
   }
+  const plan=HOURLY_PLANS.find(p=>p.hours===input.hours);
   const selected=SERVICES.find(s=>s.slug===input.service) ?? SERVICES[0];
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -35,13 +38,13 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
   }
   return <div className="booking-shell" id="reservar">
     <div className="booking-intro">
-      <p className="eyebrow">TU PRÓXIMO MOMENTO DE CALMA</p>
+      <p className="eyebrow">TU PRÓXIMA LIMPIEZA</p>
       <h2>Organiza tu visita.</h2>
       <p>Cuéntanos qué necesitas. Revisamos horarios y personal disponible, y te confirmamos el precio antes de reservar.</p>
       <div className="summary-card">
         <div className="summary-top"><Clock size={21}/><span>Servicio elegido</span></div>
-        <h3>{selected.title}</h3><p>{selected.duration}</p>
-        <div className="price-summary">{selected.price ? <><strong>S/ {selected.price}</strong><span>precio referencial</span></> : <strong>A cotizar</strong>}</div>
+        <h3>{selected.title}</h3><p>{plan?`${plan.hours} horas solicitadas`:selected.duration}</p>
+        <div className="price-summary">{plan ? <strong>A confirmar</strong> : selected.price ? <><strong>S/ {selected.price}</strong><span>precio referencial</span></> : <strong>A cotizar</strong>}</div>
         <p className="muted">La zona, insumos y tareas pueden cambiar la tarifa. El envío de la consulta no confirma la visita ni cobra dinero.</p>
       </div>
     </div>

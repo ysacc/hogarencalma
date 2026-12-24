@@ -1,4 +1,4 @@
-export const BRAND = "Hogar en Calma";
+export const BRAND = "LimpiaGo";
 export const PHONE = "51928577224";
 export const PHONE_DISPLAY = "+51 928 577 224";
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hogarencalma.vercel.app").replace(/\/$/, "");
@@ -61,3 +61,6 @@ export const FAQ = [
 ];
 export type ServiceSlug = typeof SERVICES[number]["slug"];
 export type DistrictSlug = typeof ZONES[number]["slug"];
+
+// Propuestas comerciales: no constituyen tarifas confirmadas.
+export const HOURLY_PLANS = [{hours:3,name:"Express",price:49},{hours:4,name:"Básico",price:65},{hours:5,name:"Hogar",price:75},{hours:6,name:"Plus",price:85},{hours:7,name:"Completo",price:95},{hours:8,name:"Max",price:109}] as const;

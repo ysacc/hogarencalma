@@ -7,10 +7,10 @@ import "./globals.css";
 export const metadata:Metadata={
   metadataBase:new URL(SITE_URL),
   verification:{google:"lkPX0M2cu2gDIBdFjoJqv1zsZkECH80KBTzOX6zY3Ig"},
-  title:{default:"Limpieza de casas y departamentos en Lima | Hogar en Calma",template:"%s | Hogar en Calma"},
+  title:{default:"Limpieza de casas y departamentos en Lima | LimpiaGo",template:"%s | LimpiaGo"},
   description:"Consulta limpieza de mantenimiento, profunda y recurrente en Lima. Cotiza por WhatsApp según tu distrito, fecha y necesidades.",
   robots:{index:true,follow:true},
-  openGraph:{type:"website",locale:"es_PE",siteName:BRAND,images:[{url:"/og.png",width:1200,height:630,alt:"Hogar en Calma: limpieza de hogares en Lima"}]},
+  openGraph:{type:"website",locale:"es_PE",siteName:BRAND,images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo: limpieza de hogares en Lima"}]},
   twitter:{card:"summary_large_image",images:["/og.png"]},
   icons:{icon:"/icon.svg"}
 };
