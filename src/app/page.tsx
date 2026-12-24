@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, HeartHandshake, MapPin, MessageCircle, ShieldCheck, Sparkles, Play, Leaf, House } from "lucide-react";
 import {GuideCards} from "@/components/GuideCards";
 import { BookingForm } from "@/components/BookingForm";
+import { HourlyPlans } from "@/components/HourlyPlans";
 import { Services } from "@/components/Services";
 import { RecommendService, HomeMedia } from "@/components/Experience";
 import { Schema } from "@/components/Schema";
@@ -22,6 +23,7 @@ export default function Home(){
     </div>
   </section>
   <section className="benefit-strip"><div className="container benefit-grid"><div><Clock3/><span><strong>Por horas</strong><small>Solo lo que necesitas</small></span></div><div><MessageCircle/><span><strong>Contacto directo</strong><small>Coordinación por WhatsApp</small></span></div><div><ShieldCheck/><span><strong>Alcance acordado</strong><small>Sin cargos sorpresa</small></span></div></div></section>
+  <HourlyPlans/>
   <section id="servicios" className="section service-section"><div className="container"><p className="eyebrow"><span/> SERVICIOS</p><div className="section-title"><h2>Limpieza para cada<br/>tipo de hogar<span className="accent-dot">.</span></h2><p>Desde una visita de mantenimiento hasta una rutina semanal. Confirmamos el alcance y precio antes de atenderte.</p></div><Services/></div></section>
   <section className="section recommendation-section" id="recomendaciones"><div className="container"><RecommendService/></div></section>
   <section className="section steps-section" id="como-funciona"><div className="container"><p className="eyebrow"><span/> ASÍ DE SIMPLE</p><div className="section-title"><h2>Tu próxima limpieza<br/>en tres pasos<span className="accent-dot">.</span></h2><p>Una conversación y una visita coordinada. Tú decides qué necesitas.</p></div><div className="steps"><article><span className="step-num">01</span><CalendarDays/><h3>Elige servicio y fecha</h3><p>Indica distrito, ambientes, tareas y franja preferida.</p></article><article><span className="step-num">02</span><MessageCircle/><h3>Confirma por WhatsApp</h3><p>Verificamos disponibilidad, insumos, personal y tarifa final.</p></article><article><span className="step-num">03</span><HeartHandshake/><h3>Recibe tu visita</h3><p>Una vez acordado, coordinamos el ingreso y las prioridades de limpieza.</p></article></div></div></section>
