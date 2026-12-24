@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, HeartHandshake, MapPin, MessageCircle, ShieldCheck, Sparkles, Play, Leaf, House } from "lucide-react";
 import {GuideCards} from "@/components/GuideCards";
 import { BookingForm } from "@/components/BookingForm";
+import { QuickQuote } from "@/components/QuickQuote";
 import { HourlyPlans } from "@/components/HourlyPlans";
 import { Services } from "@/components/Services";
 import { RecommendService, HomeMedia } from "@/components/Experience";
@@ -17,12 +18,13 @@ export default function Home(){
     <div className="container hero-grid">
       <div className="hero-copy"><span className="hero-badge"><span className="badge-dot"/> Lima · Limpieza a domicilio</span><h1>Más tiempo para ti.<br/><em>Menos tiempo limpiando<span>.</span></em></h1><p>Disfruta más tiempo para ti. Coordinamos limpieza a domicilio para casas y departamentos en Lima, con atención a tus prioridades y a tu rutina.</p>
       <div className="hero-offer"><span className="hero-offer-icon"><Clock3 size={24}/></span><div><small>Limpieza de mantenimiento</small><strong>S/ 90 <span>/ 4 horas</span></strong></div><span className="hero-offer-note">Tarifa referencial</span></div>
-      <div className="hero-actions"><a className="button primary hero-main-btn" href="#reservar">Cotizar mi limpieza <ArrowRight size={20}/></a><a className="button hero-play-btn" href="#experiencia"><span><Play size={15} fill="currentColor"/></span> Conócenos</a></div>
+      <div className="hero-actions"><a className="button primary hero-main-btn" href="#cotizador">Cotizar mi limpieza <ArrowRight size={20}/></a><a className="button hero-play-btn" href="#experiencia"><span><Play size={15} fill="currentColor"/></span> Conócenos</a></div>
       <div className="hero-trust"><span><CheckCircle2 size={17}/> Precio acordado</span><span><CheckCircle2 size={17}/> Horario a tu medida</span></div></div>
       <div className="hero-visual"><div className="hero-photo"><img src="/media/hero.webp" alt="Ilustración fotográfica de una visita de limpieza en un hogar luminoso" width="1200" height="800" fetchPriority="high"/><div className="hero-photo-caption"><span><Sparkles size={18}/> Tiempo para ti</span><small>Una visita, un respiro.</small></div><small className="visual-credit">Imagen ilustrativa</small></div><div className="hero-floating"><span className="hero-floating-icon"><House size={23}/></span><div><strong>Que tu casa se sienta bien.</strong><small>Tu espacio, tus prioridades.</small></div><Sparkles className="floating-star" size={20}/></div><div className="hero-stamp" aria-hidden="true"><Leaf size={28}/><span>HOME<br/>CARE</span></div></div>
     </div>
   </section>
   <section className="benefit-strip"><div className="container benefit-grid"><div><Clock3/><span><strong>Por horas</strong><small>Solo lo que necesitas</small></span></div><div><MessageCircle/><span><strong>Contacto directo</strong><small>Coordinación por WhatsApp</small></span></div><div><ShieldCheck/><span><strong>Alcance acordado</strong><small>Sin cargos sorpresa</small></span></div></div></section>
+  <QuickQuote/>
   <HourlyPlans/>
   <section id="servicios" className="section service-section"><div className="container"><p className="eyebrow"><span/> SERVICIOS</p><div className="section-title"><h2>Limpieza para cada<br/>tipo de hogar<span className="accent-dot">.</span></h2><p>Desde una visita de mantenimiento hasta una rutina semanal. Confirmamos el alcance y precio antes de atenderte.</p></div><Services/></div></section>
   <section className="section recommendation-section" id="recomendaciones"><div className="container"><RecommendService/></div></section>
