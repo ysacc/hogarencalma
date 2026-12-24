@@ -28,7 +28,7 @@ export function bookingMessage(input: BookingInput, origin?: string, discovery?:
   const service = SERVICES.find(s=>s.slug===input.service);
   if(!service) throw new Error("Servicio no válido");
   return [
-    "Hola Hogar en Calma, quisiera consultar una visita de limpieza.",
+    "Hola LimpiaGo, quisiera consultar una visita de limpieza.",
     `Nombre: ${input.name.trim()}`,
     `Servicio: ${service.title}`,
     `Distrito / sector: ${input.district.trim()}`,
@@ -46,6 +46,6 @@ export function bookingMessage(input: BookingInput, origin?: string, discovery?:
 export function bookingUrl(input: BookingInput, origin?: string, discovery?:string) {
   return `https://wa.me/${PHONE}?text=${encodeURIComponent(bookingMessage(input,origin,discovery))}`;
 }
-export function contactUrl(message="Hola Hogar en Calma, quiero consultar un servicio de limpieza.") {
+export function contactUrl(message="Hola LimpiaGo, quiero consultar un servicio de limpieza.") {
   return `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;
 }
