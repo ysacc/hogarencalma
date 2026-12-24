@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {createClient,type SupabaseClient,type Session} from "@supabase/supabase-js";
 import {STATUSES,stats,money,dbMessage,type Booking,type Provider,type Status} from "@/lib/admin";
 import {limaToday} from "@/lib/booking";
+import {Workforce} from "./Workforce";
 import {SITE_URL} from "@/lib/catalog";
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -43,7 +44,7 @@ function ResetPassword({client,onFinish}:{client:SupabaseClient;onFinish:()=>voi
 
 function ProviderForm({row,onSave,onCancel,busy}:{row:Provider|null;onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
  return <form className="booking-form admin-editor" onSubmit={e=>{e.preventDefault();onSave(new FormData(e.currentTarget))}}>
- <div className="admin-heading"><h3>{row?"Editar colaborador":"Nuevo colaborador o aliado"}</h3><button className="button secondary" type="button" onClick={onCancel}>Cerrar</button></div>
+ <div className="admin-heading"><h3>{row?"Editar colaborador":"Registrar personal o aliado"}</h3><button className="button secondary" type="button" onClick={onCancel}>Cerrar</button></div>
  <div className="field-grid"><label>Nombre o empresa<input name="name" maxLength={100} required defaultValue={row?.name}/></label><label>Teléfono<input name="phone" type="tel" maxLength={30} defaultValue={row?.phone??""}/></label></div>
  <label>Zonas y disponibilidad<input name="zones" maxLength={250} defaultValue={row?.zones??""}/></label><label>Observaciones<textarea name="notes" maxLength={1000} rows={2} defaultValue={row?.notes??""}/></label>
  <label className="admin-checkbox"><input type="checkbox" name="active" defaultChecked={row?.active??true}/> Disponible para asignar</label>
@@ -111,9 +112,9 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  const totals=stats(bookings),q=query.toLowerCase().trim();
  const visible=bookings.filter(b=>(filter==="todos"||b.status===filter)&&[b.customer_name,b.district,b.customer_phone,b.service].some(v=>v.toLowerCase().includes(q)));
  return <>
- <div className="admin-heading"><div><p className="eyebrow">OPERACIÓN INTERNA · LIMA</p><h1>Panel de gestión</h1><p className="admin-user">{session.user.email}</p></div><div className="admin-actions"><button className="button secondary" onClick={()=>void reload()}>Actualizar</button><button className="button secondary" onClick={()=>void client.auth.signOut()}>Salir</button></div></div>
+ <div className="admin-heading"><div><p className="eyebrow">OPERACIÓN INTERNA · LIMA</p><h1>Panel de gestión LimpiaGo</h1><p className="admin-user">{session.user.email}</p></div><div className="admin-actions"><button className="button secondary" onClick={()=>void reload()}>Actualizar</button><button className="button secondary" onClick={()=>void client.auth.signOut()}>Salir</button></div></div>
  <div className="admin-kpis">{[["Consultas pendientes",totals.pending],["Servicios programados",totals.scheduled],["Cobrado registrado",money(totals.collected)],["Saldo por cobrar",money(totals.outstanding)],["Margen completado*",money(totals.margin)]].map(([label,value])=><article key={label}><small>{label}</small><strong>{value}</strong></article>)}</div><p className="small-print">* Margen bruto de servicios completados: precio menos costo de personal; no incluye otros gastos ni impuestos.</p>
- <div className="admin-toolbar"><div className="admin-actions"><button className={"button "+(tab==="reservas"?"primary":"secondary")} onClick={()=>{close();setTab("reservas")}}>Reservas</button><button className={"button "+(tab==="personal"?"primary":"secondary")} onClick={()=>{close();setTab("personal")}}>Personal y aliados</button></div><button className="button primary" disabled={busy} onClick={()=>{setError("");setMessage("");setBooking(null);setProvider(null);setEditor(tab==="reservas"?"booking":"provider")}}>{tab==="reservas"?"+ Nueva consulta":"+ Nuevo aliado"}</button></div>
+ <div className="admin-toolbar"><div className="admin-actions"><button className={"button "+(tab==="reservas"?"primary":"secondary")} onClick={()=>{close();setTab("reservas")}}>Reservas</button><button className={"button "+(tab==="personal"?"primary":"secondary")} onClick={()=>{close();setTab("personal")}}>Personal y aliados</button></div><button className="button primary" disabled={busy} onClick={()=>{setError("");setMessage("");setBooking(null);setProvider(null);setEditor(tab==="reservas"?"booking":"provider")}}>{tab==="reservas"?"+ Nueva consulta":"+ Nuevo personal"}</button></div>
  {error&&<p className="form-error admin-notice" role="alert">{error}</p>}{message&&<p className="admin-notice" role="status">{message}</p>}
  {editor==="booking"&&<BookingForm key={booking?.id??"new"} row={booking} providers={providers} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
  {editor==="provider"&&<ProviderForm key={provider?.id??"new"} row={provider} onSave={f=>void save(f,"provider")} onCancel={close} busy={busy}/>}
@@ -121,6 +122,7 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  <div className="admin-search"><label>Buscar<input placeholder="Cliente, teléfono, distrito…" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Estado<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="todos">Todos</option>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
  <div className="admin-list">{visible.length?visible.map(b=><article key={b.id} className="admin-record"><div className="admin-heading"><span className={"admin-tag "+b.status}>{STATUSES[b.status]}</span><button className="button secondary" onClick={()=>{setBooking(b);setEditor("booking");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{b.customer_name}</h3><p>{b.service} · {b.district}<br/>{b.service_date} · {b.start_time.slice(0,5)} · {b.duration_hours} h</p><p>{b.customer_phone}<br/>Personal: {providers.find(p=>p.id===b.provider_id)?.name??"Sin asignar"}</p><div className="admin-record-money"><span>Precio <strong>{b.price===null?"Por cotizar":money(b.price)}</strong></span><span>Cobrado <strong>{money(b.paid)}</strong></span><span>Costo <strong>{b.provider_cost===null?"Pendiente":money(b.provider_cost)}</strong></span></div></article>):<div className="info-card"><h3>Sin reservas para mostrar</h3><p>Registra una consulta cuando un cliente te contacte por WhatsApp.</p></div>}</div>
  </>:<div className="admin-list">{providers.length?providers.map(p=><article className="admin-record" key={p.id}><div className="admin-heading"><span className="admin-tag">{p.active?"Disponible":"Inactivo"}</span><button className="button secondary" onClick={()=>{setProvider(p);setEditor("provider");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{p.name}</h3><p>{p.phone??"Sin teléfono"}<br/>{p.zones??"Zonas por definir"}</p></article>):<div className="info-card"><h3>Tu equipo todavía está vacío</h3><p>Agrega personal o empresas aliadas para asignar tus servicios.</p></div>}</div>}
+ {tab==="personal"&&<Workforce client={client} bookings={bookings} providers={providers}/>}
  </>
 }
 
