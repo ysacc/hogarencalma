@@ -1,0 +1,9 @@
+"use client";
+import {useState} from "react";
+import {ArrowRight, House, Clock3} from "lucide-react";
+import {estimateHours} from "@/lib/estimate";
+export function QuickQuote(){
+ const [area,setArea]=useState(70),[bedrooms,setBedrooms]=useState(2),[bathrooms,setBathrooms]=useState(1);
+ const estimate=estimateHours(area,bedrooms,bathrooms);
+ return <section id="cotizador" className="section quick-quote"><div className="container quick-quote-grid"><div><p className="eyebrow"><House size={18}/> PLANIFICA TU VISITA</p><h2>¿Cuántas horas necesita tu hogar?</h2><p>Cuéntanos cómo es tu espacio y obtén una recomendación orientativa para una limpieza de mantenimiento.</p><div className="quick-fields"><label>Superficie: {area} m²<input type="range" min="15" max="300" step="5" value={area} onChange={e=>setArea(Number(e.target.value))}/></label><label>Dormitorios<select value={bedrooms} onChange={e=>setBedrooms(Number(e.target.value))}>{Array.from({length:9},(_,i)=><option key={i}>{i}</option>)}</select></label><label>Baños<select value={bathrooms} onChange={e=>setBathrooms(Number(e.target.value))}>{Array.from({length:6},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label></div></div><div className="quick-result" aria-live="polite"><Clock3 size={32}/><span>Duración orientativa</span><strong>{estimate?.requiresReview?"8+ horas":estimate?.hours+" horas"}</strong><p>{estimate?.requiresReview?"Tu espacio requiere una evaluación personalizada.":"Ajustamos las tareas según tus prioridades y el estado real del hogar."}</p><a className="button primary" href="#reservar" onClick={()=>{if(estimate)window.dispatchEvent(new CustomEvent("limpiago-estimate",{detail:{hours:estimate.hours,size:area+" m², "+bedrooms+" dormitorios, "+bathrooms+" baños"+(estimate.requiresReview?" (evaluar tiempo adicional)":"")}}))}}>Solicitar cotización <ArrowRight size={19}/></a><small>No es una garantía de duración ni una reserva confirmada.</small></div></div></section>
+}
