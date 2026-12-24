@@ -1,0 +1,6 @@
+"use client";
+import { Clock3, ArrowRight } from "lucide-react";
+import { HOURLY_PLANS } from "@/lib/catalog";
+export function HourlyPlans(){
+ return <section className="section hourly-section" id="precios"><div className="container"><p className="eyebrow">LIMPIEZA A TU MEDIDA</p><div className="section-title"><h2>Elige las horas que necesitas<span className="accent-dot">.</span></h2><p>Consulta una visita de mantenimiento según tus prioridades. Confirmamos el alcance, la tarifa y la disponibilidad antes de reservar.</p></div><div className="hourly-grid">{HOURLY_PLANS.map(p=><article key={p.hours} className={"hourly-card"+(p.hours===5?" featured":"")}><span className="eyebrow"><Clock3 size={18}/> {p.name}</span><h3 className="hourly-time">{p.hours} horas</h3><p>{p.hours<=4?"Prioriza los ambientes de uso diario.":p.hours<=6?"Más tiempo para cocina, baños y otros ambientes.":"Una jornada más amplia para tus prioridades."}</p><a className="button primary" href="#reservar" onClick={()=>window.dispatchEvent(new CustomEvent("limpiago-hours",{detail:p.hours}))}>Consultar tarifa <ArrowRight size={18}/></a></article>)}</div><p className="hourly-note">La duración no garantiza cubrir todos los ambientes. El precio depende del distrito, insumos y tareas acordadas.</p></div></section>
+}
