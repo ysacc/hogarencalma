@@ -4,9 +4,9 @@ import {readFileSync,existsSync} from "node:fs";
 import {GUIDES} from "../src/lib/guides.ts";
 import {SERVICES,ZONES,SITE_URL} from "../src/lib/catalog.ts";
 
-test("sitio exportado: trece URLs de búsqueda distintas, sin admin ni testimonios ficticios",()=>{
- const paths=["/",...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
- assert.equal(paths.length,13);
+test("sitio exportado: catorce URLs de búsqueda distintas, sin admin ni testimonios ficticios",()=>{
+ const paths=["/","/precios/",...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
+ assert.equal(paths.length,14);
  const sitemap=readFileSync("out/sitemap.xml","utf8");
  const titles=new Set;
  for(const path of paths){
