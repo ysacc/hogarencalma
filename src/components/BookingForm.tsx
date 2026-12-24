@@ -19,9 +19,11 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
       if(SERVICES.some(s=>s.slug===choice)){setInput(i=>({...i,service:choice,hours:undefined}));setPrepared(null);setError("");}
     }
     function chooseHours(e:Event){ const hours=(e as CustomEvent<number>).detail; if(HOURLY_PLANS.some(p=>p.hours===hours)){setInput(i=>({...i,service:"limpieza-mantenimiento",hours}));setPrepared(null);setError("");} }
+    function chooseEstimate(e:Event){const data=(e as CustomEvent<{hours:number;size:string}>).detail;if(HOURLY_PLANS.some(p=>p.hours===data.hours)&&typeof data.size==="string"&&data.size.length<=100){setInput(i=>({...i,service:"limpieza-mantenimiento",hours:data.hours,size:data.size}));setPrepared(null);setError("");}}
+    window.addEventListener("limpiago-estimate",chooseEstimate);
     window.addEventListener("limpiago-hours",chooseHours);
     window.addEventListener("hogar-service",choose);
-    return ()=>{window.removeEventListener("hogar-service",choose);window.removeEventListener("limpiago-hours",chooseHours);};
+    return ()=>{window.removeEventListener("limpiago-estimate",chooseEstimate);window.removeEventListener("hogar-service",choose);window.removeEventListener("limpiago-hours",chooseHours);};
   },[]);
   function change<K extends keyof BookingInput>(key:K,value:BookingInput[K]){
     setInput(prev=>({...prev,[key]:value,...(key==="service"?{hours:undefined}:{})}));setPrepared(null);setError("");
