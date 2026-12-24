@@ -6,7 +6,7 @@ export const GUIDES = [
   category:"Precio y alcance",
   intro:"Si estás comparando opciones de limpieza por horas, revisa qué labores comprende la visita, quién aporta los productos y si el traslado está incluido. Así comparas presupuestos por el mismo alcance.",
   sections:[
-   {title:"Nuestra referencia: S/90 por 4 horas",body:"Hogar en Calma utiliza S/90 por cuatro horas como referencia para limpieza de mantenimiento. No es una tarifa plana ni un precio de mercado: revisamos ubicación, necesidades, insumos y personal antes de confirmar."},
+   {title:"Nuestra referencia: S/90 por 4 horas",body:"LimpiaGo utiliza S/90 por cuatro horas como referencia para limpieza de mantenimiento. No es una tarifa plana ni un precio de mercado: revisamos ubicación, necesidades, insumos y personal antes de confirmar."},
    {title:"Qué tareas puedes priorizar",body:"Elige los ambientes que más utilizas: baño y cocina, superficies accesibles, pisos y orden básico. La cantidad de ambientes que pueden atenderse depende del tamaño, su estado inicial y el tiempo acordado."},
    {title:"Qué confirmar antes de comparar precios",body:"Pregunta por productos y equipos, desplazamiento, duración, tareas extraordinarias y condiciones para cambiar de fecha. Una limpieza profunda no necesariamente cuesta lo mismo que una visita de mantenimiento."},
    {title:"Datos para obtener una cotización",body:"Indica distrito y sector, fecha, tipo de vivienda, cantidad de dormitorios y baños, si cuentas con implementos y qué tareas son prioritarias. No necesitas enviar tu dirección exacta para la primera consulta."}
