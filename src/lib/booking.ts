@@ -1,11 +1,11 @@
-import { PHONE, SERVICES, type ServiceSlug } from "./catalog.ts";
+import { PHONE, SERVICES, HOURLY_PLANS, type ServiceSlug } from "./catalog.ts";
 
 export const SLOTS = ["Por coordinar","Mañana","Tarde"] as const;
 export const PROPERTY_TYPES = ["Por definir","Departamento","Casa","Otro espacio"] as const;
 export const PRODUCTS = ["Tengo productos y utensilios","Necesito cotizar insumos","Por definir"] as const;
 
 export interface BookingInput {
-  service: ServiceSlug; district: string; property: string; size: string;
+  hours?: number; service: ServiceSlug; district: string; property: string; size: string;
   date: string; slot: string; products: string; name: string; notes: string;
 }
 
@@ -18,7 +18,7 @@ export function validDate(date: string, today: string) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === date;
 }
 export function validateBooking(input: BookingInput, today=limaToday()) {
-  return SERVICES.some(s=>s.slug===input.service) && input.district.trim().length>1 && input.district.trim().length<=80 &&
+  return (input.hours===undefined || (input.service==="limpieza-mantenimiento" && HOURLY_PLANS.some(p=>p.hours===input.hours))) && SERVICES.some(s=>s.slug===input.service) && input.district.trim().length>1 && input.district.trim().length<=80 &&
     input.name.trim().length>1 && input.name.trim().length<=80 && PROPERTY_TYPES.includes(input.property as typeof PROPERTY_TYPES[number]) &&
     SLOTS.includes(input.slot as typeof SLOTS[number]) && PRODUCTS.includes(input.products as typeof PRODUCTS[number]) &&
     validDate(input.date,today) && input.size.length<=100 && input.notes.length<=400;
@@ -31,6 +31,7 @@ export function bookingMessage(input: BookingInput, origin?: string, discovery?:
     "Hola LimpiaGo, quisiera consultar una visita de limpieza.",
     `Nombre: ${input.name.trim()}`,
     `Servicio: ${service.title}`,
+    ...(input.hours ? [`Duración solicitada: ${input.hours} horas`] : []),
     `Distrito / sector: ${input.district.trim()}`,
     `Tipo de vivienda: ${input.property}`,
     `Tamaño / ambientes: ${input.size.trim() || "Por indicar"}`,
