@@ -8,6 +8,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
   const [input,setInput] = useState<BookingInput>({
     service:initialService,district:initialDistrict,property:"Por definir",size:"",date:"",slot:"Por coordinar",products:"Por definir",name:"",notes:""
   });
+  const [adjustHours,setAdjustHours]=useState(false);
   const [discovery,setDiscovery]=useState<string>("Por indicar");
   const [today,setToday]=useState("");
   const [prepared,setPrepared]=useState<string|null>(null);
@@ -19,7 +20,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
       if(SERVICES.some(s=>s.slug===choice)){setInput(i=>({...i,service:choice,hours:undefined}));setPrepared(null);setError("");}
     }
     function chooseHours(e:Event){ const hours=(e as CustomEvent<number>).detail; if(HOURLY_PLANS.some(p=>p.hours===hours)){setInput(i=>({...i,service:"limpieza-mantenimiento",hours}));setPrepared(null);setError("");} }
-    function chooseEstimate(e:Event){const data=(e as CustomEvent<{hours:number;size:string}>).detail;if(HOURLY_PLANS.some(p=>p.hours===data.hours)&&typeof data.size==="string"&&data.size.length<=100){setInput(i=>({...i,service:"limpieza-mantenimiento",hours:data.hours,size:data.size}));setPrepared(null);setError("");}}
+    function chooseEstimate(e:Event){const data=(e as CustomEvent<{hours:number;size:string;property?:string;frequency?:string}>).detail;if(HOURLY_PLANS.some(p=>p.hours===data.hours)&&typeof data.size==="string"&&data.size.length<=100){setInput(i=>({...i,service:"limpieza-mantenimiento",hours:data.hours,size:data.size,property:PROPERTY_TYPES.includes(data.property as typeof PROPERTY_TYPES[number])?data.property!:i.property,notes:[i.notes.replace(/(?:\n|^)Frecuencia solicitada: [^\n]*/g,"").trim(),data.frequency?"Frecuencia solicitada: "+data.frequency:""].filter(Boolean).join("\n").slice(0,400)}));setPrepared(null);setError("");}}
     function chooseExtras(e:Event){const items=(e as CustomEvent<string[]>).detail;if(Array.isArray(items)&&items.every(x=>typeof x==="string")){setInput(i=>({...i,notes:[i.notes.replace(/(?:\n|^)Extras solicitados: [^\n]*/g,"").trim(),items.length?"Extras solicitados: "+items.join(", "):""].filter(Boolean).join("\n").slice(0,400)}));setPrepared(null);setError("");}}
     window.addEventListener("limpiago-extras",chooseExtras);
     window.addEventListener("limpiago-estimate",chooseEstimate);
@@ -60,6 +61,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
         <label>Fecha preferida<input type="date" min={today||undefined} required value={input.date} onChange={e=>change("date",e.target.value)}/></label>
         <label>Horario preferido<select value={input.slot} onChange={e=>change("slot",e.target.value)}>{SLOTS.map(s=><option key={s}>{s}</option>)}</select></label>
       </div>
+      {input.service==="limpieza-mantenimiento"&&plan&&<div><button type="button" className="text-button" onClick={()=>setAdjustHours(v=>!v)}>{adjustHours?"Ocultar ajuste":"Ajustar duración (opcional)"}</button>{adjustHours&&<label>Duración deseada<select value={input.hours??""} onChange={e=>change("hours",Number(e.target.value))}>{HOURLY_PLANS.map(p=><option key={p.hours} value={p.hours}>{p.hours} horas</option>)}</select></label>}</div>}
       <label>Tu nombre<input autoComplete="given-name" maxLength={80} required value={input.name} placeholder="¿Cómo te llamas?" onChange={e=>change("name",e.target.value)}/></label>
       <details className="quote-details" open={input.notes.includes("Extras solicitados:")||undefined}><summary>Cuéntanos más de tu hogar <span>Opcional</span></summary><div className="quote-details-body">
         <div className="field-grid"><label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
