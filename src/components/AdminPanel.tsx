@@ -49,7 +49,7 @@ function ProviderForm({row,onSave,onCancel,busy}:{row:Provider|null;onSave:(f:Fo
  return <form className="booking-form admin-editor" onSubmit={e=>{e.preventDefault();onSave(new FormData(e.currentTarget))}}>
  <div className="admin-heading"><h3>{row?"Editar colaborador":"Registrar personal o aliado"}</h3><button className="button secondary" type="button" onClick={onCancel}>Cerrar</button></div>
  <div className="field-grid"><label>Nombre o empresa<input name="name" maxLength={100} required defaultValue={row?.name}/></label><label>Teléfono<input name="phone" type="tel" maxLength={30} defaultValue={row?.phone??""}/></label></div>
- <label>Zonas y disponibilidad<input name="zones" maxLength={250} defaultValue={row?.zones??""}/></label><label>Observaciones<textarea name="notes" maxLength={1000} rows={2} defaultValue={row?.notes??""}/></label>
+ <div className="field-grid">{(["spanish_level","english_level","german_level"] as const).map((key,i)=><label key={key}>{["Español","Inglés","Alemán"][i]}<select name={key} defaultValue={row?.[key]??""}><option value="">No registrado</option>{["No habla","Básico","Intermedio","Avanzado","Nativo"].map((v,n)=><option key={n} value={n}>{v}</option>)}</select></label>)}</div><label>Zonas y disponibilidad<input name="zones" maxLength={250} defaultValue={row?.zones??""}/></label><label>Observaciones<textarea name="notes" maxLength={1000} rows={2} defaultValue={row?.notes??""}/></label>
  <label className="admin-checkbox"><input type="checkbox" name="active" defaultChecked={row?.active??true}/> Disponible para asignar</label>
  <button className="button primary" disabled={busy}>{busy?"Guardando…":"Guardar colaborador"}</button></form>
 }
@@ -61,7 +61,7 @@ function BookingForm({row,providers,onSave,onCancel,busy}:{row:Booking|null;prov
  <div className="field-grid">
  <label>Nombre del cliente<input name="customer_name" maxLength={100} required defaultValue={row?.customer_name}/></label>
  <label>Teléfono<input name="customer_phone" type="tel" minLength={7} maxLength={30} required defaultValue={row?.customer_phone}/></label>
- <label>Distrito<input name="district" maxLength={100} required defaultValue={row?.district}/></label>
+ <label>Idioma preferido<select name="preferred_language" defaultValue={row?.preferred_language??""}><option value="">No registrado</option><option value="es">Español</option><option value="en">Inglés</option><option value="de">Alemán</option></select></label><label>Distrito<input name="district" maxLength={100} required defaultValue={row?.district}/></label>
  <label>Dirección o sector (si es necesario)<input name="address_note" maxLength={250} defaultValue={row?.address_note??""}/></label>
  <label>Servicio<select name="service" defaultValue={row?.service??"Mantenimiento"}><option>Mantenimiento</option><option>Profunda</option><option>Recurrente</option></select></label>
  <label>Estado<select name="status" value={status} onChange={e=>setStatus(e.target.value as Status)}>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
@@ -100,11 +100,11 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
   try{
    let result;
    if(kind==="booking"){
-    const payload={customer_name:str(f,"customer_name"),customer_phone:str(f,"customer_phone"),district:str(f,"district"),address_note:nullable(f,"address_note"),service:str(f,"service"),service_date:str(f,"service_date"),start_time:str(f,"start_time"),duration_hours:Number(str(f,"duration_hours")),status:str(f,"status"),provider_id:nullable(f,"provider_id"),price:num(f,"price"),provider_cost:num(f,"provider_cost"),paid:num(f,"paid")??0,notes:nullable(f,"notes")};
+    const payload={preferred_language:nullable(f,"preferred_language"),customer_name:str(f,"customer_name"),customer_phone:str(f,"customer_phone"),district:str(f,"district"),address_note:nullable(f,"address_note"),service:str(f,"service"),service_date:str(f,"service_date"),start_time:str(f,"start_time"),duration_hours:Number(str(f,"duration_hours")),status:str(f,"status"),provider_id:nullable(f,"provider_id"),price:num(f,"price"),provider_cost:num(f,"provider_cost"),paid:num(f,"paid")??0,notes:nullable(f,"notes")};
     if(payload.paid>(payload.price??0)){setError("El monto cobrado no puede superar el precio acordado.");return}
     const table=client.from("hogar_bookings");result=booking?await table.update(payload).eq("id",booking.id).eq("updated_at",booking.updated_at).select("id").single():await table.insert(payload).select("id").single();
    }else{
-    const payload={name:str(f,"name"),phone:nullable(f,"phone"),zones:nullable(f,"zones"),notes:nullable(f,"notes"),active:f.has("active")};
+    const payload={spanish_level:num(f,"spanish_level"),english_level:num(f,"english_level"),german_level:num(f,"german_level"),name:str(f,"name"),phone:nullable(f,"phone"),zones:nullable(f,"zones"),notes:nullable(f,"notes"),active:f.has("active")};
     const table=client.from("hogar_providers");result=provider?await table.update(payload).eq("id",provider.id).select("id").single():await table.insert(payload).select("id").single();
    }
    if(result.error){setError(result.error.code==="PGRST116"?"El registro cambió. Cierra y actualiza antes de volver a editar.":dbMessage(result.error.code));return}
