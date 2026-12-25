@@ -54,27 +54,40 @@ function ProviderForm({row,onSave,onCancel,busy}:{row:Provider|null;onSave:(f:Fo
  <button className="button primary" disabled={busy}>{busy?"Guardando…":"Guardar colaborador"}</button></form>
 }
 
-function BookingForm({row,providers,onSave,onCancel,busy}:{row:Booking|null;providers:Provider[];onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
+function BookingForm({row,providers,bookings,onSave,onCancel,busy}:{row:Booking|null;providers:Provider[];bookings:Booking[];onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
  const [status,setStatus]=useState<Status>(row?.status??"consulta");
+ const [language,setLanguage]=useState(row?.preferred_language??"");
+ const [district,setDistrict]=useState(row?.district??"");
+ const [date,setDate]=useState(row?.service_date??limaToday());
+ const [start,setStart]=useState(row?.start_time.slice(0,5)??"09:00");
+ const [duration,setDuration]=useState(row?.duration_hours??4);
+ const minutes=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3,5));
+ const normalize=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+ const candidates=providers.filter(p=>p.active||p.id===row?.provider_id).map(p=>{
+ const level=language==="es"?p.spanish_level:language==="en"?p.english_level:language==="de"?p.german_level:null;
+ const conflict=bookings.some(b=>b.id!==row?.id&&b.provider_id===p.id&&b.service_date===date&&["confirmada","en_curso","completada"].includes(b.status)&&minutes(b.start_time)<minutes(start)+duration*60&&minutes(start)<minutes(b.start_time)+b.duration_hours*60);
+ const zone=!!district.trim()&&normalize(p.zones??"").includes(normalize(district));
+ return {p,level,conflict,zone,score:(conflict||!p.active?-100:0)+(zone?10:0)+(language?(level??-1)*5:0)};
+ }).sort((a,b)=>b.score-a.score);
  return <form className="booking-form admin-editor" onSubmit={e=>{e.preventDefault();onSave(new FormData(e.currentTarget))}}>
  <div className="admin-heading"><h3>{row?"Editar reserva":"Registrar consulta de WhatsApp"}</h3><button type="button" className="button secondary" onClick={onCancel}>Cerrar</button></div>
  <div className="field-grid">
  <label>Nombre del cliente<input name="customer_name" maxLength={100} required defaultValue={row?.customer_name}/></label>
  <label>Teléfono<input name="customer_phone" type="tel" minLength={7} maxLength={30} required defaultValue={row?.customer_phone}/></label>
- <label>Idioma preferido<select name="preferred_language" defaultValue={row?.preferred_language??""}><option value="">No registrado</option><option value="es">Español</option><option value="en">Inglés</option><option value="de">Alemán</option></select></label><label>Distrito<input name="district" maxLength={100} required defaultValue={row?.district}/></label>
+ <label>Idioma preferido<select name="preferred_language" value={language} onChange={e=>setLanguage(e.target.value)}><option value="">No registrado</option><option value="es">Español</option><option value="en">Inglés</option><option value="de">Alemán</option></select></label><label>Distrito<input name="district" maxLength={100} required value={district} onChange={e=>setDistrict(e.target.value)}/></label>
  <label>Dirección o sector (si es necesario)<input name="address_note" maxLength={250} defaultValue={row?.address_note??""}/></label>
  <label>Servicio<select name="service" defaultValue={row?.service??"Mantenimiento"}><option>Mantenimiento</option><option>Profunda</option><option>Recurrente</option></select></label>
  <label>Estado<select name="status" value={status} onChange={e=>setStatus(e.target.value as Status)}>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
- <label>Fecha<input name="service_date" type="date" required defaultValue={row?.service_date??limaToday()}/></label>
- <label>Inicio (hora Lima)<input name="start_time" type="time" required defaultValue={row?.start_time.slice(0,5)??"09:00"}/></label>
- <label>Duración (horas)<input name="duration_hours" type="number" min={1} max={12} step={1} required defaultValue={row?.duration_hours??4}/></label>
- <label>Personal / aliado<select name="provider_id" required={scheduled(status)} defaultValue={row?.provider_id??""}><option value="">Sin asignar</option>{providers.filter(p=>p.active||p.id===row?.provider_id).map(p=><option key={p.id} value={p.id}>{p.name}{p.active?"":" (inactivo)"}</option>)}</select></label>
+ <label>Fecha<input name="service_date" type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <label>Inicio (hora Lima)<input name="start_time" type="time" required value={start} onChange={e=>setStart(e.target.value)}/></label>
+ <label>Duración (horas)<input name="duration_hours" type="number" min={1} max={12} step={1} required value={duration} onChange={e=>setDuration(Number(e.target.value))}/></label>
+ <label>Personal / aliado<select name="provider_id" required={scheduled(status)} defaultValue={row?.provider_id??""}><option value="">Sin asignar</option>{candidates.map(({p,level,conflict,zone})=><option key={p.id} value={p.id} disabled={conflict||!p.active}>{p.name}{conflict?" · horario ocupado":!p.active?" · inactivo":""}{zone?" · zona compatible":""}{language?" · idioma "+(level==null?"sin verificar":["no habla","básico","intermedio","avanzado","nativo"][level]):""}</option>)}</select></label>
  <label>Precio acordado (S/)<input type="number" name="price" min="0" step=".01" max="99999999.99" required={scheduled(status)} defaultValue={row?.price??""}/></label>
  <label>Costo del personal (S/)<input type="number" name="provider_cost" min="0" step=".01" max="99999999.99" required={scheduled(status)} defaultValue={row?.provider_cost??""}/></label>
  <label>Monto cobrado (S/)<input type="number" name="paid" min="0" step=".01" max="99999999.99" required defaultValue={row?.paid??0}/></label>
  </div>
  <label>Notas de coordinación<textarea name="notes" rows={3} maxLength={1500} defaultValue={row?.notes??""}/></label>
- <p className="small-print">Registrar aquí no envía mensajes al cliente. Confirma fecha, alcance y precio por WhatsApp antes de cambiar el estado.</p>
+ <p className="small-print">El personal se ordena por compatibilidad de idioma y zona; confirma su disponibilidad real antes de asignar. Registrar aquí no envía mensajes al cliente. Confirma fecha, alcance y precio por WhatsApp antes de cambiar el estado.</p>
  <button className="button primary" disabled={busy}>{busy?"Guardando…":"Guardar reserva"}</button></form>
 }
 
@@ -119,7 +132,7 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  <div className="admin-kpis">{[["Consultas pendientes",totals.pending],["Servicios programados",totals.scheduled],["Cobrado registrado",money(totals.collected)],["Saldo por cobrar",money(totals.outstanding)],["Margen completado*",money(totals.margin)]].map(([label,value])=><article key={label}><small>{label}</small><strong>{value}</strong></article>)}</div><p className="small-print">* Margen bruto de servicios completados: precio menos costo de personal; no incluye otros gastos ni impuestos.</p>
  <div className="admin-toolbar"><div className="admin-actions"><button className={"button "+(tab==="reservas"?"primary":"secondary")} onClick={()=>{close();setTab("reservas")}}>Reservas</button><button className={"button "+(tab==="personal"?"primary":"secondary")} onClick={()=>{close();setTab("personal")}}>Personal y aliados</button><button className={"button "+(tab==="calidad"?"primary":"secondary")} onClick={()=>{close();setTab("calidad")}}>Calidad</button><button className={"button "+(tab==="operaciones"?"primary":"secondary")} onClick={()=>{close();setTab("operaciones")}}>Operaciones</button></div>{(tab==="reservas"||tab==="personal")&&<button className="button primary" disabled={busy} onClick={()=>{setError("");setMessage("");setBooking(null);setProvider(null);setEditor(tab==="reservas"?"booking":"provider")}}>{tab==="reservas"?"+ Nueva consulta":"+ Nuevo personal"}</button>}</div>
  {error&&<p className="form-error admin-notice" role="alert">{error}</p>}{message&&<p className="admin-notice" role="status">{message}</p>}
- {editor==="booking"&&<BookingForm key={booking?.id??"new"} row={booking} providers={providers} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
+ {editor==="booking"&&<BookingForm key={booking?.id??"new"} row={booking} providers={providers} bookings={bookings} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
  {editor==="provider"&&<ProviderForm key={provider?.id??"new"} row={provider} onSave={f=>void save(f,"provider")} onCancel={close} busy={busy}/>}
  {tab==="reservas"?<>
  <div className="admin-search"><label>Buscar<input placeholder="Cliente, teléfono, distrito…" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Estado<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="todos">Todos</option>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
