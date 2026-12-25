@@ -60,3 +60,8 @@ h1,h2{font-family:inherit;font-weight:760;letter-spacing:-.055em;line-height:1.0
 .staff-login{max-width:480px;margin:0 auto}.staff-shell{max-width:1000px;margin:auto;display:grid;gap:22px}.staff-shell .admin-record p svg{vertical-align:middle;color:#087f75}.staff-shell .admin-record label{display:grid;gap:6px;margin:12px 0}.staff-shell .admin-record input{max-width:160px;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.staff-shell .admin-record .button{min-height:48px}.staff-shell .admin-kpis article svg{color:#087f75;margin-bottom:8px}@media(max-width:640px){.staff-shell .admin-kpis{grid-template-columns:1fr 1fr}.staff-shell .admin-kpis article:nth-child(2){grid-column:span 2}.staff-shell .admin-record .button{width:100%}}
 
 .dispatch-panel{display:grid;gap:20px;margin-top:24px}.dispatch-panel h3 svg{vertical-align:middle;color:#087f75}.dispatch-panel .admin-record .button{margin:8px 8px 0 0}.dispatch-panel input[type=date]{padding:10px;border:1px solid #cbd5e1;border-radius:8px}.dispatch-panel .admin-kpis svg{color:#087f75}@media(max-width:640px){.dispatch-panel .admin-heading{flex-wrap:wrap}.dispatch-panel .admin-record .button{width:100%;margin-right:0}}
+
+/* Keep native date controls inside mobile quote cards. */
+.booking-form .field-grid > label { min-width: 0; }
+.booking-form input[type="date"] { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; }
+#quote { scroll-margin-top: 110px; }
