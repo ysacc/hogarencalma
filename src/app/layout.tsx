@@ -8,8 +8,8 @@ import { MobileBookingBar } from "@/components/PremiumExperience";
 export const metadata:Metadata={
   metadataBase:new URL(SITE_URL),
   verification:{google:"lkPX0M2cu2gDIBdFjoJqv1zsZkECH80KBTzOX6zY3Ig"},
-  title:{default:"Limpieza a domicilio en Lima por horas | LimpiaGo",template:"%s | LimpiaGo"},
-  description:"Calcula la duración de la limpieza de tu casa o departamento en Lima. Consulta mantenimiento, limpieza profunda y visitas recurrentes con LimpiaGo.",
+  title:{default:"Limpieza a domicilio y por horas en Lima | LimpiaGo",template:"%s | LimpiaGo"},
+  description:"Cotiza limpieza a domicilio y limpieza por horas en Lima para casas y departamentos. Consulta limpieza profunda, mantenimiento y horarios con LimpiaGo.",
   robots:{index:true,follow:true},
   openGraph:{type:"website",locale:"es_PE",siteName:BRAND,images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo: limpieza de hogares en Lima"}]},
   twitter:{card:"summary_large_image",images:["/og.png"]},
