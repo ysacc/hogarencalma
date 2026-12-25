@@ -18,13 +18,13 @@ const nullable=(f:FormData,name:string)=>str(f,name)||null;
 const num=(f:FormData,name:string)=>str(f,name)===""?null:Number(str(f,name));
 const scheduled=(s:Status)=>["confirmada","en_curso","completada"].includes(s);
 
-function Login({client}:{client:SupabaseClient}){
- const [mode,setMode]=useState<"login"|"register"|"reset">("login");
- const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
+function Login({client,recoveryError=false}:{client:SupabaseClient;recoveryError?:boolean}){
+ const [mode,setMode]=useState<"login"|"register"|"reset">(recoveryError?"reset":"login");
+ const [busy,setBusy]=useState(false);const [notice,setNotice]=useState(recoveryError?"El enlace de recuperación no es válido o ha caducado. Solicita uno nuevo.":"");
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);const email=str(f,"email").toLowerCase();const password=String(f.get("password")??"");setBusy(true);setNotice("");
   try{
-   if(mode==="reset"){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL+"/admin/"});setNotice(error?"No se pudo solicitar el enlace. Verifica tu correo y vuelve a intentar.":"Si el correo está registrado, revisa tu bandeja de entrada.")}
+   if(mode==="reset"){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://limpiago.lat/admin/"});setNotice(error?"No se pudo solicitar el enlace. Verifica tu correo y vuelve a intentar.":"Si el correo está registrado, revisa tu bandeja de entrada.")}
    else if(mode==="register"){const {error,data}=await client.auth.signUp({email,password,options:{emailRedirectTo:SITE_URL+"/admin/"}});setNotice(error?"No se pudo activar la cuenta. Si ya existe, inicia sesión o recupera tu clave.":data.session?"Cuenta registrada.":"Revisa tu correo y confirma el enlace antes de ingresar.")}
    else {const {error}=await client.auth.signInWithPassword({email,password});if(error)setNotice("No se pudo iniciar sesión. Revisa tu clave y confirma tu correo.")}
   }catch{setNotice("No se pudo conectar. Vuelve a intentar.")}finally{setBusy(false)}
@@ -41,8 +41,8 @@ function Login({client}:{client:SupabaseClient}){
 
 function ResetPassword({client,onFinish}:{client:SupabaseClient;onFinish:()=>void}){
  const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
- async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget),password=String(f.get("password")??"");try{const {error}=await client.auth.updateUser({password});if(error)setMessage("No se pudo cambiar la contraseña.");else {await client.auth.signOut();onFinish()}}catch{setMessage("No se pudo conectar.")}finally{setBusy(false)}}
- return <form onSubmit={submit} className="booking-form admin-login"><h2>Nueva contraseña</h2><label>Contraseña nueva (mínimo 12 caracteres)<input name="password" type="password" minLength={12} required autoComplete="new-password"/></label>{message&&<p role="alert">{message}</p>}<button className="button primary" disabled={busy}>Guardar contraseña</button></form>
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);const f=new FormData(e.currentTarget),password=String(f.get("password")??"");if(password!==String(f.get("confirmPassword")??"")){setMessage("Las contraseñas no coinciden.");setBusy(false);return}try{const {error}=await client.auth.updateUser({password});if(error)setMessage("No se pudo cambiar la contraseña.");else {await client.auth.signOut();onFinish()}}catch{setMessage("No se pudo conectar.")}finally{setBusy(false)}}
+ return <form onSubmit={submit} className="booking-form admin-login"><h2>Nueva contraseña</h2><label>Contraseña nueva (mínimo 12 caracteres)<input name="password" type="password" minLength={12} required autoComplete="new-password"/></label><label>Confirmar contraseña<input name="confirmPassword" type="password" minLength={12} required autoComplete="new-password"/></label>{message&&<p role="alert">{message}</p>}<button className="button primary" disabled={busy}>Guardar contraseña</button></form>
 }
 
 function ProviderForm({row,onSave,onCancel,busy}:{row:Provider|null;onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
@@ -130,13 +130,14 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
 }
 
 export default function AdminPanel(){
- const [client,setClient]=useState<SupabaseClient|null>(null);const [session,setSession]=useState<Session|null>(null);const [ready,setReady]=useState(false);const [recovery,setRecovery]=useState(false);
+ const [client,setClient]=useState<SupabaseClient|null>(null);const [session,setSession]=useState<Session|null>(null);const [ready,setReady]=useState(false);const [recovery,setRecovery]=useState(false);const [recoveryError,setRecoveryError]=useState(false);
  useEffect(()=>{
+  const hash=new URLSearchParams(window.location.hash.slice(1));const query=new URLSearchParams(window.location.search);if(hash.get("error_code")||query.get("error_code")){setRecoveryError(true);window.history.replaceState(null,"",window.location.pathname)}
   const c=getClient();setClient(c);if(!c){setReady(true);return}
   const {data:{subscription}}=c.auth.onAuthStateChange((event,s)=>{if(event==="PASSWORD_RECOVERY")setRecovery(true);setSession(s);setReady(true)});
   return ()=>subscription.unsubscribe();
  },[]);
  if(!ready)return <p className="admin-login" role="status">Preparando el panel…</p>;
  if(!client)return <div className="admin-login"><h2>Panel no configurado</h2><p>Faltan los datos de conexión. Contacta al administrador.</p></div>;
- return recovery&&session?<ResetPassword client={client} onFinish={()=>setRecovery(false)}/>:session?<Workspace key={session.user.id} client={client} session={session}/>:<Login client={client}/>;
+ return recovery&&session?<ResetPassword client={client} onFinish={()=>setRecovery(false)}/>:session?<Workspace key={session.user.id} client={client} session={session}/>:<Login client={client} recoveryError={recoveryError}/>;
 }
