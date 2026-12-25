@@ -8,7 +8,8 @@ import { SERVICES,SITE_URL } from "@/lib/catalog";
 export function generateStaticParams(){return SERVICES.map(s=>({slug:s.slug}))}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
  const {slug}=await params;const service=SERVICES.find(x=>x.slug===slug);if(!service)return {};
- return {title:`${service.title} de hogares en Lima`,description:service.intro,alternates:{canonical:`/servicios/${slug}/`},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:`/servicios/${slug}/`,title:`${service.title} en Lima | LimpiaGo`,description:service.intro}}
+ const title=slug==="limpieza-mantenimiento"?"Limpieza por horas a domicilio en Lima":`${service.title} de casas y departamentos en Lima`;
+ return {title,description:service.intro,alternates:{canonical:`/servicios/${slug}/`},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:`/servicios/${slug}/`,title:`${title} | LimpiaGo`,description:service.intro}}
 }
 export default async function ServicePage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const service=SERVICES.find(x=>x.slug===slug);if(!service)notFound();
