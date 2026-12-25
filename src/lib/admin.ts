@@ -1,7 +1,7 @@
 export const STATUSES = {consulta:"Consulta",cotizada:"Cotizada",confirmada:"Confirmada",en_curso:"En curso",completada:"Completada",cancelada:"Cancelada"} as const;
 export type Status=keyof typeof STATUSES;
-export type Provider={id:string;name:string;phone:string|null;zones:string|null;active:boolean;notes:string|null};
-export type Booking={id:string;customer_name:string;customer_phone:string;district:string;address_note:string|null;service:string;service_date:string;start_time:string;duration_hours:number;status:Status;provider_id:string|null;price:number|null;provider_cost:number|null;paid:number;notes:string|null;updated_at:string};
+export type Provider={id:string;name:string;phone:string|null;zones:string|null;active:boolean;spanish_level?:number|null;english_level?:number|null;german_level?:number|null;notes:string|null};
+export type Booking={id:string;preferred_language?:string|null;customer_name:string;customer_phone:string;district:string;address_note:string|null;service:string;service_date:string;start_time:string;duration_hours:number;status:Status;provider_id:string|null;price:number|null;provider_cost:number|null;paid:number;notes:string|null;updated_at:string};
 export const money=(amount:number)=>new Intl.NumberFormat("es-PE",{style:"currency",currency:"PEN"}).format(amount);
 export function stats(rows:Booking[]){
  const active=rows.filter(r=>r.status!=="cancelada");
