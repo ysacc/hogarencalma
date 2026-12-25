@@ -10,7 +10,7 @@ import { HomeMedia } from "@/components/Experience";
 import { Schema } from "@/components/Schema";
 import { FAQ, PHONE_DISPLAY, SITE_URL, ZONES } from "@/lib/catalog";
 import { contactUrl } from "@/lib/booking";
-export const metadata:Metadata={alternates:{canonical:"/"},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:"/",title:"Limpieza a domicilio por horas en Lima | LimpiaGo"}};
+export const metadata:Metadata={alternates:{canonical:"/"},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:"/",description:"Cotiza servicios de limpieza por horas para casas y departamentos en Lima con LimpiaGo.",title:"Limpieza a domicilio y por horas en Lima | LimpiaGo"}};
 export default function Home(){
  return <>
   <Schema data={{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":SITE_URL+"/#org",name:"LimpiaGo",url:SITE_URL,telephone:PHONE_DISPLAY,contactPoint:{"@type":"ContactPoint",telephone:PHONE_DISPLAY,contactType:"customer service",availableLanguage:"Spanish"}},{"@type":"WebSite",name:"LimpiaGo",url:SITE_URL,publisher:{"@id":SITE_URL+"/#org"}},{"@type":"Service",name:"Limpieza de hogares por horas",provider:{"@id":SITE_URL+"/#org"},areaServed:{"@type":"City",name:"Lima"},url:SITE_URL},{"@type":"FAQPage",mainEntity:FAQ.map(f=>({"@type":"Question",name:f.q,acceptedAnswer:{"@type":"Answer",text:f.a}}))}]}}/>
