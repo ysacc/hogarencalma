@@ -9,7 +9,7 @@ import {Schema} from "@/components/Schema";
 export function generateStaticParams(){return ZONES.map(z=>({slug:z.slug}))}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
  const {slug}=await params;const z=ZONES.find(x=>x.slug===slug);if(!z)return {};
- return {title:`Limpieza de casas por horas en ${z.name}, Lima`,description:`Consulta limpieza a domicilio en ${z.name}. S/90 por cuatro horas de mantenimiento como referencia. Cotiza según sector, tareas y disponibilidad.`,alternates:{canonical:`/zonas/${slug}/`},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:`/zonas/${slug}/`,title:`Limpieza a domicilio en ${z.name} | LimpiaGo`,description:z.intro}}
+ return {title:`Limpieza a domicilio por horas en ${z.name}, Lima`,description:`Consulta limpieza a domicilio en ${z.name}. S/90 por cuatro horas de mantenimiento como referencia. Cotiza según sector, tareas y disponibilidad.`,alternates:{canonical:`/zonas/${slug}/`},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:`/zonas/${slug}/`,title:`Limpieza a domicilio en ${z.name} | LimpiaGo`,description:z.intro}}
 }
 export default async function ZonePage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const zone=ZONES.find(x=>x.slug===slug);if(!zone)notFound();
