@@ -9,8 +9,9 @@ export function suggestStaff(target:Booking,bookings:Booking[],providers:Provide
  const conflict=assigned.some(b=>start(b)<end(target)&&end(b)>start(target));
  const load=assigned.filter(b=>b.service_date===target.service_date).reduce((n,b)=>n+b.duration_hours,0);
  const zoneMatch=(p.zones??"").split(/[,;\n]/).some(z=>normalizeZone(z)===normalizeZone(target.district));
- return {provider:p,conflict,load,zoneMatch};
- }).filter(x=>!x.conflict).sort((a,b)=>Number(b.zoneMatch)-Number(a.zoneMatch)||a.load-b.load||a.provider.name.localeCompare(b.provider.name));
+ const languageLevel=target.preferred_language==='es'?p.spanish_level:target.preferred_language==='en'?p.english_level:target.preferred_language==='de'?p.german_level:null;
+ return {provider:p,conflict,load,zoneMatch,languageLevel};
+ }).filter(x=>!x.conflict).sort((a,b)=>(target.preferred_language?(b.languageLevel??-1)-(a.languageLevel??-1):0)||Number(b.zoneMatch)-Number(a.zoneMatch)||a.load-b.load||a.provider.name.localeCompare(b.provider.name));
 }
 export function districtSummary(bookings:Booking[],date:string){
  const groups=new Map<string,{district:string;count:number;assigned:number;hours:number;providers:Set<string>}>();
