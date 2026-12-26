@@ -1,143 +1,54 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import crypto from "crypto";
+import crypto from "node:crypto";
+import { ZONES } from "@/lib/catalog";
+import { limaToday, validDate } from "@/lib/booking";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-// In-memory fallback rate limiter per serverless instance (IP -> count/timestamp)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const record = rateLimitMap.get(ip);
-  if (!record || now > record.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + 60000 }); // 1 minute window
-    return true;
+const fail=(status:number,error:string)=>NextResponse.json({error},{status});
+export async function POST(request:Request){
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!url||!key)return fail(503,"Service unavailable");
+ try{
+  if(!request.headers.get("content-type")?.includes("application/json"))return fail(415,"Invalid content type");
+  const origin=request.headers.get("origin");
+  if(origin&&origin!==new URL(request.url).origin&&!["https://limpiago.lat","https://www.limpiago.lat"].includes(origin))return fail(403,"Invalid origin");
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const ip=request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+  const bucket=crypto.createHmac("sha256",key).update(ip).digest("hex");
+  const limit=await db.rpc("hogar_booking_rate_limit",{p_bucket:bucket});
+  if(limit.error)return fail(503,"Service unavailable");
+  if(limit.data!==true)return fail(429,"Too many requests");
+  if(Number(request.headers.get("content-length")||0)>8192)return fail(413,"Request too large");
+  const reader=request.body?.getReader();
+  if(!reader)return fail(400,"Invalid request");
+  const chunks:Uint8Array[]=[];let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return fail(413,"Request too large");}chunks.push(value);}
+  let b;try{b=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return fail(400,"Invalid JSON");}
+  if(!b||typeof b!=="object"||Array.isArray(b))return fail(400,"Invalid request");
+  const {customer_name,customer_phone,district,service,service_date,duration_hours,preferred_language,consent,notes,address_note,start_time}=b;
+  if(consent!==true||typeof customer_name!=="string"||customer_name.trim().length<2||customer_name.length>100||typeof customer_phone!=="string"||customer_phone.length>30)return fail(400,"Invalid contact or consent");
+  const phone=customer_phone.replace(/[\s()-]/g,"");
+  if(!/^\+[1-9]\d{6,14}$/.test(phone))return fail(400,"Invalid phone");
+  if(typeof district!=="string"||district.length>80||!ZONES.some(z=>z.name.toLowerCase()===district.trim().toLowerCase()))return fail(400,"Invalid district");
+  if(!["Mantenimiento","Profunda","Recurrente"].includes(service)||!["es","en","de"].includes(preferred_language)||typeof service_date!=="string"||!validDate(service_date,limaToday()))return fail(400,"Invalid service, language or date");
+  if(typeof duration_hours!=="number"||!Number.isFinite(duration_hours)||duration_hours<1||duration_hours>12)return fail(400,"Invalid duration");
+  if((notes!=null&&(typeof notes!=="string"||notes.length>1200))||(address_note!=null&&(typeof address_note!=="string"||address_note.length>250))||(start_time!=null&&(typeof start_time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(start_time))))return fail(400,"Invalid details");
+  const data={customer_name:customer_name.trim(),customer_phone:phone,district:district.trim(),service,service_date,duration_hours,preferred_language,address_note:address_note?.trim()||null,start_time:start_time||"09:00:00"};
+  // Identical normalized requests share a key; the database enforces uniqueness.
+  const idempotency_key=crypto.createHmac("sha256",key).update(JSON.stringify({...data,notes:notes||""})).digest("hex");
+  const lookup=()=>db.from("hogar_bookings").select("tracking_code").eq("idempotency_key",idempotency_key).maybeSingle();
+  const existing=await lookup();
+  if(existing.error)return fail(503,"Service unavailable");
+  if(existing.data?.tracking_code)return NextResponse.json({success:true,trackingCode:existing.data.tracking_code,idempotent:true});
+  for(let attempt=0;attempt<3;attempt++){
+   const tracking_code="LG-"+crypto.randomBytes(6).toString("hex").toUpperCase();
+   const result=await db.from("hogar_bookings").insert({...data,tracking_code,idempotency_key,status:"consulta",notes:["Código de seguimiento: "+tracking_code,notes||"","Horario y duración referenciales; consentimiento registrado."].join(" | ").slice(0,1500)}).select("tracking_code").single();
+   if(!result.error&&result.data?.tracking_code)return NextResponse.json({success:true,trackingCode:result.data.tracking_code});
+   if(result.error?.code!=="23505")return fail(503,"Service unavailable");
+   const retry=await lookup();
+   if(retry.error)return fail(503,"Service unavailable");
+   if(retry.data?.tracking_code)return NextResponse.json({success:true,trackingCode:retry.data.tracking_code,idempotent:true});
   }
-  if (record.count >= 5) {
-    return false; // Max 5 requests per minute per IP
-  }
-  record.count++;
-  return true;
-}
-
-export async function POST(request: Request) {
-  try {
-    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "unknown";
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json({ error: "Demasiadas solicitudes. Por favor espera un minuto antes de reintentar." }, { status: 429 });
-    }
-
-    const body = await request.json();
-    const {
-      customer_name,
-      customer_phone,
-      district,
-      address_note,
-      service,
-      service_date,
-      start_time,
-      duration_hours,
-      notes,
-      preferred_language,
-      consent
-    } = body;
-
-    // Strict validation
-    if (consent !== true) {
-      return NextResponse.json({ error: "Debes aceptar el tratamiento de datos personales." }, { status: 400 });
-    }
-
-    if (!customer_name || typeof customer_name !== "string" || customer_name.trim().length < 2 || customer_name.length > 100) {
-      return NextResponse.json({ error: "Nombre inválido o demasiado largo." }, { status: 400 });
-    }
-
-    const cleanPhone = String(customer_phone || "").trim();
-    // Validate international phone format: e.g. +51999999999 or similar
-    if (!cleanPhone || !/^\+?[0-9\s\-\(\)]{7,30}$/.test(cleanPhone)) {
-      return NextResponse.json({ error: "Teléfono inválido. Incluye código internacional (ej. +51...)." }, { status: 400 });
-    }
-
-    if (!district || typeof district !== "string" || district.trim().length < 2 || district.length > 100) {
-      return NextResponse.json({ error: "Distrito inválido." }, { status: 400 });
-    }
-
-    const allowedServices = ["Mantenimiento", "Profunda", "Recurrente"];
-    if (!allowedServices.includes(service)) {
-      return NextResponse.json({ error: "Servicio no válido." }, { status: 400 });
-    }
-
-    if (!service_date || !/^\d{4}-\d{2}-\d{2}$/.test(service_date)) {
-      return NextResponse.json({ error: "Fecha inválida (AAAA-MM-DD)." }, { status: 400 });
-    }
-
-    // Validate date is today or future in America/Lima
-    const todayLima = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    if (service_date < todayLima) {
-      return NextResponse.json({ error: "No se pueden programar reservas en fechas pasadas." }, { status: 400 });
-    }
-
-    const allowedLanguages = ["es", "en", "de"];
-    const lang = allowedLanguages.includes(preferred_language) ? preferred_language : "es";
-
-    const dur = Number(duration_hours);
-    if (isNaN(dur) || dur < 1 || dur > 12) {
-      return NextResponse.json({ error: "Duración en horas no válida." }, { status: 400 });
-    }
-
-    if (!supabaseUrl || !serviceKey) {
-      return NextResponse.json({ error: "Error de configuración del servidor Supabase." }, { status: 503 });
-    }
-
-    const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-
-    // Idempotency: Check if a consultation for this phone + date already exists within last 10 minutes
-    const { data: existing } = await supabase
-      .from("hogar_bookings")
-      .select("id, notes")
-      .eq("customer_phone", cleanPhone)
-      .eq("service_date", service_date)
-      .eq("status", "consulta")
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (existing && existing.length > 0) {
-      // Extract existing tracking code if present in notes
-      const match = existing[0].notes?.match(/Código de seguimiento: (LG-[A-Z0-9]+)/);
-      const trackingCode = match ? match[1] : "LG-" + crypto.createHash("md5").update(cleanPhone + service_date).digest("hex").slice(0, 6).toUpperCase();
-      return NextResponse.json({ success: true, trackingCode, idempotent: true });
-    }
-
-    const trackingCode = "LG-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-    const fullNotes = [
-      `Código de seguimiento: ${trackingCode}`,
-      notes ? `Detalles: ${String(notes).slice(0, 400)}` : "",
-      "Horario o duración referencial pendiente de confirmación."
-    ].filter(Boolean).join(" | ");
-
-    const { error: dbError } = await supabase.from("hogar_bookings").insert({
-      customer_name: customer_name.trim(),
-      customer_phone: cleanPhone,
-      district: district.trim(),
-      address_note: address_note ? String(address_note).trim().slice(0, 250) : null,
-      service,
-      service_date,
-      start_time: start_time || "09:00:00",
-      duration_hours: dur,
-      status: "consulta",
-      preferred_language: lang,
-      notes: fullNotes.slice(0, 1500)
-    });
-
-    if (dbError) {
-      console.error("Supabase booking insert error:", dbError);
-      return NextResponse.json({ error: "No se pudo registrar la solicitud en la base de datos." }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, trackingCode });
-  } catch (err) {
-    console.error("Booking API error:", err);
-    return NextResponse.json({ error: "Error interno del servidor." }, { status: 500 });
-  }
+  return fail(503,"Service unavailable");
+ }catch{return fail(503,"Service unavailable");}
 }
