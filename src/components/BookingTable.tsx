@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {ArrowDown,ArrowUp,ArrowUpDown,ChevronLeft,ChevronRight,Search,SlidersHorizontal,MessageCircle,History,Pencil,CalendarDays} from "lucide-react";
 import {STATUSES,money,type Booking,type Provider,type Status} from "@/lib/admin";
 
@@ -13,6 +13,7 @@ const isPending=(b:TableBooking)=>b.status==="consulta"||b.status==="cotizada";
 export function BookingTable({bookings,providers=[],stage,onStage,onEdit,onContact,onHistory,commercial=false}:{bookings:TableBooking[];providers?:Provider[];stage:Status|"todos";onStage:(s:Status|"todos")=>void;onEdit:(b:TableBooking)=>void;onContact?:(b:TableBooking)=>string|null;onHistory?:(b:TableBooking)=>void;commercial?:boolean}){
  const [query,setQuery]=useState(""),[language,setLanguage]=useState(""),[district,setDistrict]=useState(""),[from,setFrom]=useState(""),[to,setTo]=useState(""),[aging,setAging]=useState(false),[advanced,setAdvanced]=useState(false);
  const [sort,setSort]=useState<Sort>("date"),[desc,setDesc]=useState(commercial),[size,setSize]=useState(10),[page,setPage]=useState(1);
+ useEffect(()=>{setPage(1)},[stage]);
  const providerNames=useMemo(()=>new Map(providers.map(p=>[p.id,p.name])),[providers]);
  const districts=useMemo(()=>[...new Set(bookings.map(b=>b.district))].sort((a,b)=>a.localeCompare(b,"es")),[bookings]);
  const now=Date.now();
