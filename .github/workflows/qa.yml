@@ -34,7 +34,11 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
-      - name: Local HTTP smoke tests
+      - name: Install isolated browser test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/limpiago-qa" --no-save --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/limpiago-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Local HTTP and browser smoke tests
         shell: bash
         run: |
           set -euo pipefail
@@ -59,3 +63,5 @@ jobs:
           test "$code" = 403
 
           QA_BASE_URL=http://127.0.0.1:3100 npm run test:integration
+
+          QA_BASE_URL=http://127.0.0.1:3100 QA_PLAYWRIGHT_MODULE="$RUNNER_TEMP/limpiago-qa/node_modules/playwright/index.mjs" node --test --test-concurrency=1 tests/browser.e2e.mjs
