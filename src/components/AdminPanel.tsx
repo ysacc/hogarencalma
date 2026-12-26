@@ -7,6 +7,7 @@ import {QualityPanel} from "./QualityPanel";
 import {StaffAccess} from "./StaffAccess";
 import {DispatchPanel} from "./DispatchPanel";
 import {Workforce} from "./Workforce";
+import {ProviderPayments} from "./ProviderPayments";
 import {SITE_URL} from "@/lib/catalog";
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -178,7 +179,7 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  <div className="admin-search"><label>Buscar<input placeholder="Cliente, teléfono, distrito, código…" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Estado<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="todos">Todos</option>{Object.entries(STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
  <div className="admin-list">{visible.length?visible.map(b=><article key={b.id} className="admin-record"><div className="admin-heading"><span className={"admin-tag "+b.status}>{STATUSES[b.status]}</span><button className="button secondary" onClick={()=>{setBooking(b);setEditor("booking");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{b.customer_name}</h3>{b.tracking_code&&<p>Código: {b.tracking_code} · {languageLabels[b.preferred_language||""]||"Idioma no registrado"}</p>}<p>{b.service} · {b.district}<br/>{b.service_date} · {b.start_time.slice(0,5)} · {b.duration_hours} h</p><p>{b.customer_phone}<br/>Personal: {providers.find(p=>p.id===b.provider_id)?.name??"Sin asignar"}</p><div className="admin-record-money"><span>Precio <strong>{b.price===null?"Por cotizar":money(b.price)}</strong></span><span>Cobrado <strong>{money(b.paid)}</strong></span><span>Costo <strong>{b.provider_cost===null?"Pendiente":money(b.provider_cost)}</strong></span></div></article>):<div className="info-card"><h3>Sin reservas para mostrar</h3><p>Registra una consulta cuando un cliente te contacte por WhatsApp.</p></div>}</div>
  </>:tab==="personal"?<div className="admin-list">{providers.length?providers.map(p=><article className="admin-record" key={p.id}><div className="admin-heading"><span className="admin-tag">{p.active?"Disponible":"Inactivo"}</span><button className="button secondary" onClick={()=>{setProvider(p);setEditor("provider");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{p.name}</h3><p>{p.phone??"Sin teléfono"}<br/>{p.zones??"Zonas por definir"}</p></article>):<div className="info-card"><h3>Tu equipo todavía está vacío</h3><p>Agrega personal o empresas aliadas para asignar tus servicios.</p></div>}</div>:tab==="calidad"?<QualityPanel client={client} bookings={bookings} providers={providers}/>:<DispatchPanel bookings={bookings} providers={providers} onEdit={b=>{setTab("reservas");setBooking(b);setEditor("booking");window.scrollTo({top:0,behavior:"smooth"})}}/>}
- {tab==="personal"&&<><StaffAccess client={client} providers={providers}/><Workforce client={client} bookings={bookings} providers={providers}/></>}
+ {tab==="personal"&&<><StaffAccess client={client} providers={providers}/><Workforce client={client} bookings={bookings} providers={providers}/><ProviderPayments client={client} bookings={bookings} providers={providers}/></>}
  </>
 }
 
