@@ -40,6 +40,84 @@ export const GUIDES = [
    {title:"Cómo elegir sin pagar por tareas innecesarias",body:"Cuenta cuáles son las áreas prioritarias y qué necesitas resolver ahora. Si una visita de mantenimiento puede ajustarse a tu necesidad, no tiene sentido empezar por una limpieza profunda solo por su nombre."}
   ],
   service:"limpieza-profunda"
- }
+ },
+{
+  "slug": "limpieza-airbnb-lima",
+  "title": "Limpieza de Airbnb y alquileres temporales en Lima",
+  "description": "Organiza la limpieza entre huéspedes en Lima: horarios de salida y entrada, baños, cocina, ropa de cama y checklist de entrega.",
+  "category": "Alquileres temporales",
+  "intro": "Si administras un departamento de alquiler temporal en Miraflores, Barranco u otro distrito de Lima, la limpieza entre huéspedes requiere coordinar el acceso, las prioridades y el tiempo disponible antes de confirmar una visita.",
+  "sections": [
+    {
+      "title": "Coordina la salida y entrada de huéspedes",
+      "body": "Comparte la hora de salida, la hora límite de entrega y las reglas de ingreso. Reserva margen para imprevistos. Confirmaremos si hay personal disponible para esa ventana; una solicitud no garantiza atención inmediata."
+    },
+    {
+      "title": "Checklist de limpieza entre estancias",
+      "body": "Prioriza baños, cocina, pisos, superficies de contacto y revisión visual de los ambientes. Indica si esperas cambio de sábanas, reposición de insumos o retiro de basura. La lavandería y las tareas adicionales se cotizan según alcance."
+    },
+    {
+      "title": "Prepara el acceso y los materiales",
+      "body": "Coordina quién entrega las llaves o autoriza el ingreso. No publiques códigos de acceso en el formulario. Confirma si hay ropa de cama limpia, bolsas y productos adecuados disponibles en el departamento."
+    },
+    {
+      "title": "Cotiza por visita o consulta una rutina",
+      "body": "Indica distrito, número de dormitorios y baños, tamaño y tiempo entre estancias. Podemos revisar una visita de mantenimiento o una frecuencia recurrente; el precio y la disponibilidad se acuerdan antes de reservar."
+    }
+  ],
+  "service": "limpieza-recurrente"
+},
+{
+  "slug": "limpieza-de-departamentos-lima",
+  "title": "Limpieza de departamentos en Lima: qué incluye y cómo cotizar",
+  "description": "Cotiza limpieza de departamentos por horas en Lima. Organiza dormitorios, baños, cocina y acceso al edificio según tus prioridades.",
+  "category": "Departamentos",
+  "intro": "Una limpieza de departamento puede centrarse en baños, cocina y pisos o incluir otras áreas según el tamaño, el estado del inmueble y el tiempo acordado. En LimpiaGo puedes consultar una visita de mantenimiento o profunda.",
+  "sections": [
+    {
+      "title": "Calcula el alcance según los ambientes",
+      "body": "Indica los metros cuadrados, dormitorios y baños. Un departamento pequeño con grasa acumulada puede requerir más tiempo que uno amplio con mantenimiento frecuente. No todas las tareas caben en cuatro horas."
+    },
+    {
+      "title": "Prioriza los espacios de uso diario",
+      "body": "Si dispones de pocas horas, comienza por baños, cocina y pisos. Aclara si necesitas limpieza interior de electrodomésticos, ventanas accesibles o tareas adicionales para evaluar su alcance."
+    },
+    {
+      "title": "Coordina las reglas del edificio",
+      "body": "En distritos como San Isidro, Miraflores, Surco y San Borja, comunica las restricciones de ingreso de tu edificio, horarios permitidos y disponibilidad de ascensor antes de confirmar la visita."
+    },
+    {
+      "title": "Consulta el precio antes de reservar",
+      "body": "La referencia de mantenimiento de LimpiaGo es S/90 por cuatro horas. La tarifa final depende del distrito, insumos, tareas y disponibilidad. Utiliza el cotizador y confirma el alcance con el equipo."
+    }
+  ],
+  "service": "limpieza-mantenimiento"
+},
+{
+  "slug": "limpieza-de-casas-lima",
+  "title": "Limpieza de casas en Lima: organiza una visita por horas",
+  "description": "Planifica la limpieza de tu casa en Lima según pisos, ambientes, baños y tareas prioritarias. Solicita una cotización personalizada.",
+  "category": "Casas",
+  "intro": "Para limpiar una casa, el número de pisos, los baños y los espacios de uso diario son más útiles que una tarifa plana. Describe las áreas que necesitas atender para acordar la duración y el tipo de visita.",
+  "sections": [
+    {
+      "title": "Organiza la limpieza por pisos y ambientes",
+      "body": "Haz una lista de las habitaciones y distingue las áreas prioritarias de las que pueden esperar. Si tienes escaleras, terrazas o espacios grandes, indícalos al solicitar la cotización."
+    },
+    {
+      "title": "Elige mantenimiento o limpieza profunda",
+      "body": "El mantenimiento se centra en tareas habituales; la limpieza profunda requiere evaluar acumulación de grasa, polvo y otras necesidades. Los trabajos en altura y riesgos especializados no se incluyen sin evaluación."
+    },
+    {
+      "title": "Coordina productos, mascotas y acceso",
+      "body": "Confirma qué implementos tienes, informa si hay mascotas y guarda objetos de valor. Si necesitas que se lleven insumos, solicita que se evalúen en la cotización."
+    },
+    {
+      "title": "Planifica la frecuencia y el presupuesto",
+      "body": "En zonas como La Molina, Santiago de Surco y San Borja, indica tu sector y fecha preferida. La referencia de mantenimiento es S/90 por cuatro horas, sujeta a evaluación del alcance, traslado y disponibilidad."
+    }
+  ],
+  "service": "limpieza-mantenimiento"
+}
 ] as const;
 export type Guide = typeof GUIDES[number];
