@@ -19,11 +19,14 @@ test("sitio servido: URLs canónicas distintas, sin admin ni testimonios fictici
   assert.ok(title && !titles.has(title),path);titles.add(title);
   assert.ok(!html.includes("Sofía Aranda")&&!html.includes("Rosa Mamani")&&!html.includes("184 limpiezas"),path);
  }
- assert.ok(!sitemap.includes("/admin/"));
+ for(const privatePath of ["/admin/","/staff/","/cliente/","/en/account/","/de/konto/","/evaluar/"]){assert.ok(!sitemap.includes("<loc>"+SITE_URL+privatePath+"</loc>"),privatePath);const html=await textAt(privatePath);assert.ok(html.includes("noindex"),privatePath+" noindex");}
+ for(const path of ["/en/","/de/",...["en","de"].flatMap(l=>[...SERVICES,...ZONES].map(t=>"/"+l+"/"+t.slug+"/"))]){const html=await textAt(path);assert.ok(sitemap.includes("<loc>"+SITE_URL+path+"</loc>"),path);assert.ok(html.includes(`rel="canonical" href="${SITE_URL+path}"`),path);assert.ok(html.includes("<h1"),path);}
  const admin=await textAt("/admin/");
  assert.ok(admin.includes("noindex")&&admin.includes("Preparando el panel")&&!admin.includes("Panel interno no habilitado"));
  const home=await textAt("/");
- assert.ok(home.includes("Preparar solicitud")&&home.includes("S/ 90")&&home.includes("wa.me/51928577224"));
+ assert.ok(home.includes("Registrar solicitud"),"Current quote CTA");
+ assert.match(home.replace(/<!--.*?-->/g,""),/S\/\s*90/,"Reference price");
+ assert.ok(home.includes("wa.me/51928577224"),"Contact link");
  assert.equal((await fetch(base+"/og.png")).status,200);
 });
 
@@ -35,7 +38,7 @@ test("guías y zonas conectan la consulta contextual con el WhatsApp comercial",
  }
  for(const guide of GUIDES){
   const html=await textAt(`/guias/${guide.slug}/`);
-  assert.ok(html.includes(guide.title));assert.ok(html.includes("Preparar solicitud"));
+  assert.ok(html.includes(guide.title));assert.ok(html.includes("Registrar solicitud"));
   assert.ok(html.includes("wa.me/51928577224"));
  }
  assert.equal((await textAt("/google54685175e2973614.html")).trim(),"google-site-verification: google54685175e2973614.html");
