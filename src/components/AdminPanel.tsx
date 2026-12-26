@@ -11,6 +11,7 @@ import {ProviderPayments} from "./ProviderPayments";
 import {FinancePanel} from "./FinancePanel";
 import {CustomerAccess} from "./CustomerAccess";
 import {BookingTable} from "./BookingTable";
+import {bookingInterval,blockedForBooking,overlaps,scheduledBooking,type AvailabilityBlock} from "@/lib/calendar";
 import {LayoutDashboard,CalendarDays,Users,UserRound,Star,ClipboardList,Wallet,RefreshCw,LogOut,Plus,Menu,ChevronDown} from "lucide-react";
 import {toast} from "sonner";
 import {SITE_URL} from "@/lib/catalog";
@@ -63,21 +64,25 @@ function ProviderForm({row,onSave,onCancel,busy}:{row:Provider|null;onSave:(f:Fo
  <button className="button primary" disabled={busy}>{busy?"Guardando…":"Guardar colaborador"}</button></form>
 }
 
-function BookingForm({row,providers,bookings,onSave,onCancel,busy}:{row:Booking|null;providers:Provider[];bookings:Booking[];onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
+function BookingForm({row,providers,bookings,blocks,initialProviderId,onSave,onCancel,busy}:{row:Booking|null;providers:Provider[];bookings:Booking[];blocks:AvailabilityBlock[];initialProviderId?:string;onSave:(f:FormData)=>void;onCancel:()=>void;busy:boolean}){
  const [status,setStatus]=useState<Status>(row?.status??"consulta");
  const [language,setLanguage]=useState(row?.preferred_language??"");
  const [district,setDistrict]=useState(row?.district??"");
  const [date,setDate]=useState(row?.service_date??limaToday());
  const [start,setStart]=useState(row?.start_time.slice(0,5)??"09:00");
  const [duration,setDuration]=useState(row?.duration_hours??4);
- const minutes=(v:string)=>Number(v.slice(0,2))*60+Number(v.slice(3,5));
+ const [providerChoice,setProviderChoice]=useState(initialProviderId??row?.provider_id??"");
+ const proposed={service_date:date,start_time:start,duration_hours:duration};
+ const [from,to]=bookingInterval(proposed);
  const normalize=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
  const candidates=providers.filter(p=>p.active||p.id===row?.provider_id).map(p=>{
  const level=language==="es"?p.spanish_level:language==="en"?p.english_level:language==="de"?p.german_level:null;
- const conflict=bookings.some(b=>b.id!==row?.id&&b.provider_id===p.id&&b.service_date===date&&["confirmada","en_curso","completada"].includes(b.status)&&minutes(b.start_time)<minutes(start)+duration*60&&minutes(start)<minutes(b.start_time)+b.duration_hours*60);
+ const conflict=bookings.some(b=>{if(b.id===row?.id||b.provider_id!==p.id||!scheduledBooking(b))return false;const [a,z]=bookingInterval(b);return overlaps(a,z,from,to)});
+ const blocked=blockedForBooking(proposed,p.id,blocks);
  const zone=!!district.trim()&&normalize(p.zones??"").includes(normalize(district));
- return {p,level,conflict,zone,score:(conflict||!p.active?-100:0)+(zone?10:0)+(language?(level??-1)*5:0)};
+ return {p,level,conflict,blocked,zone,score:(conflict||blocked||!p.active?-100:0)+(zone?10:0)+(language?(level??-1)*5:0)};
  }).sort((a,b)=>b.score-a.score);
+ const invalidProvider=scheduled(status)&&(!providerChoice||!candidates.some(c=>c.p.id===providerChoice&&c.p.active&&!c.conflict&&!c.blocked));
  return <form className="booking-form admin-editor" onSubmit={e=>{e.preventDefault();onSave(new FormData(e.currentTarget))}}>
  <div className="admin-heading"><h3>{row?"Editar reserva":"Registrar consulta de WhatsApp"}</h3><button type="button" className="button secondary" onClick={onCancel}>Cerrar</button></div>
  <div className="field-grid">
@@ -90,14 +95,15 @@ function BookingForm({row,providers,bookings,onSave,onCancel,busy}:{row:Booking|
  <label>Fecha<input name="service_date" type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
  <label>Inicio (hora Lima)<input name="start_time" type="time" required value={start} onChange={e=>setStart(e.target.value)}/></label>
  <label>Duración (horas)<input name="duration_hours" type="number" min={1} max={12} step={1} required value={duration} onChange={e=>setDuration(Number(e.target.value))}/></label>
- <label>Personal / aliado<select name="provider_id" required={scheduled(status)} defaultValue={row?.provider_id??""}><option value="">Sin asignar</option>{candidates.map(({p,level,conflict,zone})=><option key={p.id} value={p.id} disabled={conflict||!p.active}>{p.name}{conflict?" · horario ocupado":!p.active?" · inactivo":""}{zone?" · zona compatible":""}{language?" · idioma "+(level==null?"sin verificar":["no habla","básico","intermedio","avanzado","nativo"][level]):""}</option>)}</select></label>
+ <label>Personal / aliado<select name="provider_id" required={scheduled(status)} value={providerChoice} onChange={e=>setProviderChoice(e.target.value)}><option value="">Sin asignar</option>{candidates.map(({p,level,conflict,blocked,zone})=><option key={p.id} value={p.id} disabled={(conflict||blocked||!p.active)&&p.id!==providerChoice}>{p.name}{conflict?" · horario ocupado":blocked?" · indisponible":!p.active?" · inactivo":""}{zone?" · zona compatible":""}{language?" · idioma "+(level==null?"sin verificar":["no habla","básico","intermedio","avanzado","nativo"][level]):""}</option>)}</select></label>
  <label>Precio acordado (S/)<input type="number" name="price" min="0" step=".01" max="99999999.99" required={scheduled(status)} defaultValue={row?.price??""}/></label>
  <label>Costo del personal (S/)<input type="number" name="provider_cost" min="0" step=".01" max="99999999.99" required={scheduled(status)} defaultValue={row?.provider_cost??""}/></label>
  <label>Monto cobrado (S/)<input type="number" name="paid" readOnly value={row?.paid??0}/><small>Registra los cobros efectivos desde Finanzas.</small></label>
  </div>
  <label>Notas de coordinación<textarea name="notes" rows={3} maxLength={1500} defaultValue={row?.notes??""}/></label>
  <p className="small-print">El personal se ordena por compatibilidad de idioma y zona; confirma su disponibilidad real antes de asignar. Registrar aquí no envía mensajes al cliente. Confirma fecha, alcance y precio por WhatsApp antes de cambiar el estado.</p>
- <button className="button primary" disabled={busy}>{busy?"Guardando…":"Guardar reserva"}</button></form>
+ {invalidProvider&&<p className="form-error" role="status">Para confirmar, selecciona personal activo sin conflictos ni bloqueos registrados.</p>}
+ <button className="button primary" disabled={busy||invalidProvider}>{busy?"Guardando…":"Guardar reserva"}</button></form>
 }
 
 const languageLabels:Record<string,string>={es:"Español",en:"Inglés",de:"Alemán"};
@@ -128,7 +134,7 @@ function CommercialPanel({bookings,onEdit}:{bookings:CommercialBooking[];onEdit:
 
 function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  const [authorized,setAuthorized]=useState<boolean|null>(null);
- const [bookings,setBookings]=useState<CommercialBooking[]>([]);const [providers,setProviders]=useState<Provider[]>([]);
+ const [bookings,setBookings]=useState<CommercialBooking[]>([]);const [providers,setProviders]=useState<Provider[]>([]);const [blocks,setBlocks]=useState<AvailabilityBlock[]>([]);const [initialProviderId,setInitialProviderId]=useState<string|undefined>();
  const [tab,setTab]=useState<AdminTab>("comercial");const [filter,setFilter]=useState<"todos"|Status>("todos");const [menuOpen,setMenuOpen]=useState(false);const [refreshing,setRefreshing]=useState(false);
  const [editor,setEditor]=useState<"booking"|"provider"|null>(null);const [booking,setBooking]=useState<Booking|null>(null);const [provider,setProvider]=useState<Provider|null>(null);
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [message,setMessage]=useState("");
@@ -138,16 +144,16 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
   if(reloading.current)return;reloading.current=true;setRefreshing(true);try{
   setError("");const {data:membership,error:memberError}=await client.from("hogar_members").select("role").maybeSingle();
   if(memberError){setAuthorized(null);setError("No se pudo comprobar el acceso. Actualiza e inténtalo nuevamente.");return}
-  if(!membership){setAuthorized(false);setBookings([]);setProviders([]);seen.current=null;setNewCount(0);return}
+  if(!membership){setAuthorized(false);setBookings([]);setProviders([]);setBlocks([]);seen.current=null;setNewCount(0);return}
   setAuthorized(true);
   const fetchAll=async(table:string)=>{const rows:unknown[]=[];for(let offset=0;;offset+=500){const result=await client.from(table).select("*").order("id").range(offset,offset+499);if(result.error)throw Error("read");rows.push(...(result.data??[]));if((result.data??[]).length<500)return rows}};
-  const [b,p]=await Promise.all([fetchAll("hogar_bookings"),fetchAll("hogar_providers")]);
-  const rows=(b as CommercialBooking[]).sort((a,b)=>a.service_date.localeCompare(b.service_date)||a.start_time.localeCompare(b.start_time));const ids=new Set(rows.map(row=>row.id));if(seen.current){const previous=seen.current;const added=rows.filter(row=>row.status==="consulta"&&!previous.has(row.id)).length;if(added)setNewCount(n=>n+added)}seen.current=ids;setBookings(rows);setProviders((p as Provider[]).sort((a,b)=>a.name.localeCompare(b.name,"es")));
+  const [b,p,a]=await Promise.all([fetchAll("hogar_bookings"),fetchAll("hogar_providers"),fetchAll("hogar_availability_blocks")]);
+  const rows=(b as CommercialBooking[]).sort((a,b)=>a.service_date.localeCompare(b.service_date)||a.start_time.localeCompare(b.start_time));const ids=new Set(rows.map(row=>row.id));if(seen.current){const previous=seen.current;const added=rows.filter(row=>row.status==="consulta"&&!previous.has(row.id)).length;if(added)setNewCount(n=>n+added)}seen.current=ids;setBookings(rows);setProviders((p as Provider[]).sort((a,b)=>a.name.localeCompare(b.name,"es")));setBlocks(a as AvailabilityBlock[]);
   }catch{setError("No se pudieron cargar todos los datos. Actualiza para volver a intentar.")}finally{reloading.current=false;setRefreshing(false)}
  },[client]);
  useEffect(()=>{void reload()},[reload]);
  useEffect(()=>{if(authorized!==true||editor||busy)return;const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void reload()},60000);return ()=>window.clearInterval(timer)},[authorized,editor,busy,reload]);
- const close=()=>{setEditor(null);setError("");setMessage("")};
+ const close=()=>{setEditor(null);setInitialProviderId(undefined);setError("");setMessage("")};
  async function save(f:FormData,kind:"booking"|"provider"){
   setBusy(true);setError("");setMessage("");
   try{
@@ -167,18 +173,18 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  if(authorized!==true)return <div className="admin-login"><h2>{authorized===null?"Verificando acceso…":"Acceso no autorizado"}</h2><p>{authorized===false?"Tu correo no está habilitado para el panel. Contacta al administrador.":error||"Estamos comprobando tus permisos."}</p><div className="admin-actions"><button className="button secondary" onClick={()=>void reload()}>Reintentar</button><button className="button secondary" onClick={()=>void client.auth.signOut()}>Cerrar sesión</button></div></div>;
  const totals=stats(bookings);
  const selectedNav=navItems.find(n=>n.id===tab)!;
- const openBooking=(b:CommercialBooking)=>{setBooking(b);setEditor("booking");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})};
+ const openBooking=(b:CommercialBooking,suggested?:string)=>{setInitialProviderId(suggested);setBooking(b);setEditor("booking");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})};
  return <div className="lg-admin-shell">
  <aside className="lg-admin-sidebar"><div className="lg-sidebar-brand"><div className="lg-sidebar-logo"><LayoutDashboard size={23}/></div><div><strong>LimpiaGo</strong><small>Administración</small></div></div><button className="lg-mobile-menu" type="button" aria-expanded={menuOpen} aria-controls="lg-admin-nav" onClick={()=>setMenuOpen(v=>!v)}><Menu size={20}/> {selectedNav.label}<ChevronDown size={16}/></button><nav id="lg-admin-nav" aria-label="Módulos de administración" className={"lg-admin-nav "+(menuOpen?"is-open":"")}>{navItems.map(({id,label,icon:Icon})=><button key={id} type="button" aria-current={tab===id?"page":undefined} disabled={busy} onClick={()=>{close();setTab(id);setMenuOpen(false)}}><Icon size={19}/><span>{label}</span>{id==="comercial"&&newCount>0&&<span className="lg-nav-count">{newCount}</span>}</button>)}</nav><div className="lg-sidebar-account"><small>Sesión administrativa</small><strong>{session.user.email}</strong><button className="button secondary" type="button" disabled={busy} onClick={()=>void client.auth.signOut()}><LogOut size={16}/> Cerrar sesión</button></div></aside>
- <div className="lg-admin-main"><div className="lg-admin-topbar"><div><p className="eyebrow">OPERACIÓN INTERNA · LIMA</p><h1>{selectedNav.label}</h1><p className="small-print">Panel de gestión LimpiaGo</p></div><div className="admin-actions"><button className="button secondary" disabled={refreshing||busy} onClick={()=>void reload()}><RefreshCw size={17} className={refreshing?"lg-spin":undefined}/> {refreshing?"Actualizando…":"Actualizar"}</button>{(tab==="comercial"||tab==="reservas"||tab==="personal")&&<button className="button primary" disabled={busy} onClick={()=>{setError("");setMessage("");setBooking(null);setProvider(null);setEditor(tab==="personal"?"provider":"booking")}}><Plus size={18}/>{tab==="personal"?"Nuevo personal":"Nueva consulta"}</button>}</div></div>
+ <div className="lg-admin-main"><div className="lg-admin-topbar"><div><p className="eyebrow">OPERACIÓN INTERNA · LIMA</p><h1>{selectedNav.label}</h1><p className="small-print">Panel de gestión LimpiaGo</p></div><div className="admin-actions"><button className="button secondary" disabled={refreshing||busy} onClick={()=>void reload()}><RefreshCw size={17} className={refreshing?"lg-spin":undefined}/> {refreshing?"Actualizando…":"Actualizar"}</button>{(tab==="comercial"||tab==="reservas"||tab==="personal")&&<button className="button primary" disabled={busy} onClick={()=>{setError("");setMessage("");setBooking(null);setProvider(null);setInitialProviderId(undefined);setEditor(tab==="personal"?"provider":"booking")}}><Plus size={18}/>{tab==="personal"?"Nuevo personal":"Nueva consulta"}</button>}</div></div>
  <div className="admin-kpis">{[["Consultas pendientes",totals.pending],["Servicios programados",totals.scheduled],["Cobrado registrado",money(totals.collected)],["Saldo por cobrar",money(totals.outstanding)],["Margen completado*",money(totals.margin)]].map(([label,value])=><article key={label}><small>{label}</small><strong>{value}</strong></article>)}</div><p className="small-print">* Margen bruto de servicios completados: precio menos costo de personal; no incluye otros gastos ni impuestos.</p>
  {newCount>0&&<div className="admin-notice" role="status">{newCount} consultas nuevas desde la última revisión. <button type="button" className="text-button admin-link" onClick={()=>{setNewCount(0);close();setTab("comercial")}}>Ver CRM y marcar aviso como leído</button></div>}
  {error&&<p className="form-error admin-notice" role="alert">{error}</p>}{message&&<p className="admin-notice" role="status">{message}</p>}
- {editor==="booking"&&<BookingForm key={booking?.id??"new"} row={booking} providers={providers} bookings={bookings} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
+ {editor==="booking"&&<BookingForm key={(booking?.id??"new")+":"+(initialProviderId??"")} row={booking} providers={providers} bookings={bookings} blocks={blocks} initialProviderId={initialProviderId} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
  {editor==="provider"&&<ProviderForm key={provider?.id??"new"} row={provider} onSave={f=>void save(f,"provider")} onCancel={close} busy={busy}/>}
  {tab==="clientes"?<CustomerAccess client={client} bookings={bookings}/>:tab==="finanzas"?<FinancePanel client={client} onChange={reload}/>:tab==="comercial"?<CommercialPanel bookings={bookings} onEdit={openBooking}/>:tab==="reservas"?<>
  <BookingTable bookings={bookings} providers={providers} stage={filter} onStage={setFilter} onEdit={openBooking} onContact={contactLink}/>
- </>:tab==="personal"?<div className="admin-list">{providers.length?providers.map(p=><article className="admin-record" key={p.id}><div className="admin-heading"><span className="admin-tag">{p.active?"Disponible":"Inactivo"}</span><button className="button secondary" onClick={()=>{setProvider(p);setEditor("provider");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{p.name}</h3><p>{p.phone??"Sin teléfono"}<br/>{p.zones??"Zonas por definir"}</p></article>):<div className="info-card"><h3>Tu equipo todavía está vacío</h3><p>Agrega personal o empresas aliadas para asignar tus servicios.</p></div>}</div>:tab==="calidad"?<QualityPanel client={client} bookings={bookings} providers={providers}/>:<DispatchPanel bookings={bookings} providers={providers} onEdit={b=>{setTab("reservas");setBooking(b);setEditor("booking");window.scrollTo({top:0,behavior:"smooth"})}}/>}
+ </>:tab==="personal"?<div className="admin-list">{providers.length?providers.map(p=><article className="admin-record" key={p.id}><div className="admin-heading"><span className="admin-tag">{p.active?"Disponible":"Inactivo"}</span><button className="button secondary" onClick={()=>{setProvider(p);setEditor("provider");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{p.name}</h3><p>{p.phone??"Sin teléfono"}<br/>{p.zones??"Zonas por definir"}</p></article>):<div className="info-card"><h3>Tu equipo todavía está vacío</h3><p>Agrega personal o empresas aliadas para asignar tus servicios.</p></div>}</div>:tab==="calidad"?<QualityPanel client={client} bookings={bookings} providers={providers}/>:<DispatchPanel client={client} bookings={bookings} providers={providers} blocks={blocks} onReload={reload} onEdit={openBooking}/>}
  {tab==="personal"&&<><StaffAccess client={client} providers={providers}/><Workforce client={client} bookings={bookings} providers={providers}/><ProviderPayments client={client} bookings={bookings} providers={providers}/></>}
  </div></div>
 }
