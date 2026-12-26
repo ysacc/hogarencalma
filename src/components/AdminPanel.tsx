@@ -12,8 +12,9 @@ import {FinancePanel} from "./FinancePanel";
 import {CustomerAccess} from "./CustomerAccess";
 import {BookingTable} from "./BookingTable";
 import {RecurringPanel} from "./RecurringPanel";
+import {CommercialFollowup} from "./CommercialFollowup";
 import {bookingInterval,blockedForBooking,overlaps,scheduledBooking,type AvailabilityBlock} from "@/lib/calendar";
-import {LayoutDashboard,CalendarDays,Users,UserRound,Star,ClipboardList,Wallet,RefreshCw,LogOut,Plus,Menu,ChevronDown,Repeat} from "lucide-react";
+import {LayoutDashboard,CalendarDays,Users,UserRound,Star,ClipboardList,Wallet,RefreshCw,LogOut,Plus,Menu,ChevronDown,Repeat,Bell} from "lucide-react";
 import {toast} from "sonner";
 import {SITE_URL} from "@/lib/catalog";
 
@@ -26,7 +27,7 @@ const nullable=(f:FormData,name:string)=>str(f,name)||null;
 const num=(f:FormData,name:string)=>str(f,name)===""?null:Number(str(f,name));
 const scheduled=(s:Status)=>["confirmada","en_curso","completada"].includes(s);
 type CommercialBooking=Booking & {tracking_code?:string|null;created_at?:string|null;recurring_plan_id?:string|null;occurrence_date?:string|null};
-const navItems=[{id:"comercial",label:"CRM comercial",icon:LayoutDashboard},{id:"reservas",label:"Reservas",icon:CalendarDays},{id:"clientes",label:"Clientes",icon:UserRound},{id:"personal",label:"Personal y aliados",icon:Users},{id:"operaciones",label:"Operaciones",icon:ClipboardList},{id:"recurrentes",label:"Recurrentes",icon:Repeat},{id:"calidad",label:"Calidad",icon:Star},{id:"finanzas",label:"Finanzas",icon:Wallet}] as const;
+const navItems=[{id:"comercial",label:"CRM comercial",icon:LayoutDashboard},{id:"seguimiento",label:"Seguimiento",icon:Bell},{id:"reservas",label:"Reservas",icon:CalendarDays},{id:"clientes",label:"Clientes",icon:UserRound},{id:"personal",label:"Personal y aliados",icon:Users},{id:"operaciones",label:"Operaciones",icon:ClipboardList},{id:"recurrentes",label:"Recurrentes",icon:Repeat},{id:"calidad",label:"Calidad",icon:Star},{id:"finanzas",label:"Finanzas",icon:Wallet}] as const;
 type AdminTab=typeof navItems[number]["id"];
 
 function Login({client,recoveryError=false}:{client:SupabaseClient;recoveryError?:boolean}){
@@ -184,7 +185,7 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
  {error&&<p className="form-error admin-notice" role="alert">{error}</p>}{message&&<p className="admin-notice" role="status">{message}</p>}
  {editor==="booking"&&<BookingForm key={(booking?.id??"new")+":"+(initialProviderId??"")} row={booking} providers={providers} bookings={bookings} blocks={blocks} initialProviderId={initialProviderId} onSave={f=>void save(f,"booking")} onCancel={close} busy={busy}/>}
  {editor==="provider"&&<ProviderForm key={provider?.id??"new"} row={provider} onSave={f=>void save(f,"provider")} onCancel={close} busy={busy}/>}
- {tab==="recurrentes"?<RecurringPanel client={client} bookings={bookings} providers={providers} blocks={blocks} onReload={reload} onEdit={openBooking}/>:tab==="clientes"?<CustomerAccess client={client} bookings={bookings}/>:tab==="finanzas"?<FinancePanel client={client} onChange={reload}/>:tab==="comercial"?<CommercialPanel bookings={bookings} onEdit={openBooking}/>:tab==="reservas"?<>
+ {tab==="seguimiento"?<CommercialFollowup client={client} bookings={bookings} onReload={reload}/>:tab==="recurrentes"?<RecurringPanel client={client} bookings={bookings} providers={providers} blocks={blocks} onReload={reload} onEdit={openBooking}/>:tab==="clientes"?<CustomerAccess client={client} bookings={bookings}/>:tab==="finanzas"?<FinancePanel client={client} onChange={reload}/>:tab==="comercial"?<CommercialPanel bookings={bookings} onEdit={openBooking}/>:tab==="reservas"?<>
  <BookingTable bookings={bookings} providers={providers} stage={filter} onStage={setFilter} onEdit={openBooking} onContact={contactLink}/>
  </>:tab==="personal"?<div className="admin-list">{providers.length?providers.map(p=><article className="admin-record" key={p.id}><div className="admin-heading"><span className="admin-tag">{p.active?"Disponible":"Inactivo"}</span><button className="button secondary" onClick={()=>{setProvider(p);setEditor("provider");setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"})}}>Editar</button></div><h3>{p.name}</h3><p>{p.phone??"Sin teléfono"}<br/>{p.zones??"Zonas por definir"}</p></article>):<div className="info-card"><h3>Tu equipo todavía está vacío</h3><p>Agrega personal o empresas aliadas para asignar tus servicios.</p></div>}</div>:tab==="calidad"?<QualityPanel client={client} bookings={bookings} providers={providers}/>:<DispatchPanel client={client} bookings={bookings} providers={providers} blocks={blocks} onReload={reload} onEdit={openBooking}/>}
  {tab==="personal"&&<><StaffAccess client={client} providers={providers}/><Workforce client={client} bookings={bookings} providers={providers}/><ProviderPayments client={client} bookings={bookings} providers={providers}/></>}
