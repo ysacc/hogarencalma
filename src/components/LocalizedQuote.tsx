@@ -14,8 +14,9 @@ export function LocalizedQuote({locale}:{locale:"en"|"de"}){
  const [area,A]=useState(70),[beds,B]=useState(2),[baths,C]=useState(1),[district,D]=useState<string>(ZONES[0].name),[date,E]=useState("");
  const [name,setName]=useState(""),[phone,setPhone]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [registered,setRegistered]=useState<{code:string;url:string}|null>(null);
+ const [fallback,setFallback]=useState<string|null>(null);
  const estimate=estimateHours(area,beds,baths);
- function reset(){setRegistered(null);setError("");}
+ function reset(){setRegistered(null);setError("");setFallback(null);}
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   if(busy||registered)return;
@@ -23,14 +24,14 @@ export function LocalizedQuote({locale}:{locale:"en"|"de"}){
   if(name.trim().length<2||name.trim().length>100||!/^\+[1-9]\d{6,14}$/.test(normalized)||!consent||!validDate(date,limaToday())){setError(t.invalid);return;}
   const duration=estimate?.hours;
   const details=[t.area+": "+area+" m²",t.beds+": "+beds,t.baths+": "+baths,t.hours+": "+(estimate?.requiresReview?t.review:(duration??"")+" "+t.unit)].join("\n");
-  setBusy(true);setError("");
+  setBusy(true);setError("");setFallback(null);
   try{
    const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name.trim(),customer_phone:normalized,district,service:"Mantenimiento",service_date:date,duration_hours:typeof duration==="number"&&duration>=1&&duration<=12?duration:4,preferred_language:locale,consent,notes:details+" | Duración y horario referenciales, pendientes de evaluación."})});
    const result=await response.json();
    if(!response.ok||result.success!==true||typeof result.trackingCode!=="string"||!result.trackingCode)throw new Error(t.error);
    const message=[t.message,t.name+": "+name.trim(),t.phone+": "+normalized,t.district+": "+district,t.date+": "+date,details,t.code+": "+result.trackingCode].join("\n");
    setRegistered({code:result.trackingCode,url:"https://wa.me/"+PHONE+"?text="+encodeURIComponent(message)});
-  }catch{setError(t.error);}finally{setBusy(false);}
+  }catch{setError(t.error);const message=[t.message,t.name+": "+name.trim(),t.phone+": "+normalized,t.district+": "+district,t.date+": "+date,details].join("\n");setFallback("https://wa.me/"+PHONE+"?text="+encodeURIComponent(message));}finally{setBusy(false);}
  }
  return <section id="quote" className="section container"><h2>{t.title}</h2>
  <form className="booking-form" onSubmit={submit}>
@@ -47,6 +48,7 @@ export function LocalizedQuote({locale}:{locale:"en"|"de"}){
  <p aria-live="polite"><strong>{t.hours}: {estimate?.requiresReview?t.review:(estimate?.hours??"")+" "+t.unit}</strong></p>
  <p>{t.note}</p>
  {error&&<p className="form-error" role="alert">{error}</p>}
+ {error&&fallback&&<a className="button secondary" href={fallback} target="_blank" rel="noopener noreferrer">{locale==="en"?"Contact on WhatsApp without registration confirmation":"WhatsApp-Kontakt ohne Registrierungsbestätigung"}</a>}
  {registered?<div className="prepared" role="status"><strong>{t.registered} — {registered.code}</strong><a className="button primary" href={registered.url} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a></div>:<button className="button primary" type="submit" disabled={busy}>{busy?t.busy:t.submit}</button>}
  <p className="small-print">{t.stored}</p>
  </form></section>
