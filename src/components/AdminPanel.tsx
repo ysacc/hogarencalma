@@ -82,7 +82,8 @@ function BookingForm({row,providers,bookings,blocks,initialProviderId,onSave,onC
  const zone=!!district.trim()&&normalize(p.zones??"").includes(normalize(district));
  return {p,level,conflict,blocked,zone,score:(conflict||blocked||!p.active?-100:0)+(zone?10:0)+(language?(level??-1)*5:0)};
  }).sort((a,b)=>b.score-a.score);
- const invalidProvider=scheduled(status)&&(!providerChoice||!candidates.some(c=>c.p.id===providerChoice&&c.p.active&&!c.conflict&&!c.blocked));
+ const unchangedAssignment=!!row&&scheduled(row.status)&&providerChoice===row.provider_id&&date===row.service_date&&start===row.start_time.slice(0,5)&&duration===row.duration_hours;
+ const invalidProvider=scheduled(status)&&(!providerChoice||(!unchangedAssignment&&!candidates.some(c=>c.p.id===providerChoice&&c.p.active&&!c.conflict&&!c.blocked)));
  return <form className="booking-form admin-editor" onSubmit={e=>{e.preventDefault();onSave(new FormData(e.currentTarget))}}>
  <div className="admin-heading"><h3>{row?"Editar reserva":"Registrar consulta de WhatsApp"}</h3><button type="button" className="button secondary" onClick={onCancel}>Cerrar</button></div>
  <div className="field-grid">
