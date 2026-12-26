@@ -65,3 +65,13 @@ h1,h2{font-family:inherit;font-weight:760;letter-spacing:-.055em;line-height:1.0
 .booking-form .field-grid > label { min-width: 0; }
 .booking-form input[type="date"] { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; }
 #quote { scroll-margin-top: 110px; }
+
+/* Accessible confirmations: Radix UI owns focus, escape and modal behavior. */
+.lg-dialog-overlay{position:fixed;inset:0;z-index:1000;background:#142b25a8;backdrop-filter:blur(3px)}
+.lg-dialog-content{position:fixed;z-index:1001;top:50%;left:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:26px;background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 70px #142b2540;color:var(--ink)}
+.lg-dialog-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--sand);color:#9a632d;margin-bottom:16px}
+.lg-dialog-title{font-family:inherit;font-size:1.35rem;font-weight:750;letter-spacing:-.025em;margin:0 0 10px}
+.lg-dialog-description{font-size:.95rem;line-height:1.6;margin:0 0 22px;overflow-wrap:anywhere;white-space:pre-line}
+.lg-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.lg-dialog-actions .button{min-height:44px}
+.lg-toast{font-family:inherit!important}
+@media(max-width:480px){.lg-dialog-content{padding:20px}.lg-dialog-actions{flex-direction:column-reverse}.lg-dialog-actions .button{width:100%}}
