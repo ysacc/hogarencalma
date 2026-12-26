@@ -57,3 +57,5 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Origin: https://example.invalid' -d '{}' http://127.0.0.1:3100/api/bookings/)
           echo "Invalid origin $code"
           test "$code" = 403
+
+          QA_BASE_URL=http://127.0.0.1:3100 npm run test:integration
