@@ -1,4 +1,5 @@
 "use client";
+import {marketingMarker} from "@/lib/marketing";
 import {useState, type FormEvent} from "react";
 import {estimateHours} from "@/lib/estimate";
 import {PHONE,ZONES} from "@/lib/catalog";
@@ -26,7 +27,7 @@ export function LocalizedQuote({locale}:{locale:"en"|"de"}){
   const details=[t.area+": "+area+" m²",t.beds+": "+beds,t.baths+": "+baths,t.hours+": "+(estimate?.requiresReview?t.review:(duration??"")+" "+t.unit)].join("\n");
   setBusy(true);setError("");setFallback(null);
   try{
-   const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name.trim(),customer_phone:normalized,district,service:"Mantenimiento",service_date:date,duration_hours:typeof duration==="number"&&duration>=1&&duration<=12?duration:4,preferred_language:locale,consent,notes:details+" | Duración y horario referenciales, pendientes de evaluación."})});
+   const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name.trim(),customer_phone:normalized,district,service:"Mantenimiento",service_date:date,duration_hours:typeof duration==="number"&&duration>=1&&duration<=12?duration:4,preferred_language:locale,consent,notes:[marketingMarker(window.location.search),details,"Duración y horario referenciales, pendientes de evaluación."].filter(Boolean).join(" | ")})});
    const result=await response.json();
    if(!response.ok||result.success!==true||typeof result.trackingCode!=="string"||!result.trackingCode)throw new Error(t.error);
    const message=[t.message,t.name+": "+name.trim(),t.phone+": "+normalized,t.district+": "+district,t.date+": "+date,details,t.code+": "+result.trackingCode].join("\n");
