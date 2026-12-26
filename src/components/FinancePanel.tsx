@@ -1,4 +1,6 @@
 "use client";
+import {useConfirm} from "./Feedback";
+import {toast} from "sonner";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {money,type Booking} from "@/lib/admin";
@@ -18,6 +20,7 @@ async function readAll<T>(client:SupabaseClient,table:string):Promise<T[]>{
  }
 }
 export function FinancePanel({client,onChange}:{client:SupabaseClient;onChange:()=>Promise<void>}){
+ const {confirm,dialog}=useConfirm();
  const [period,setPeriod]=useState(()=>limaToday().slice(0,7)),[kind,setKind]=useState<"receipt"|"expense">("receipt"),[selected,setSelected]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [data,setData]=useState<{bookings:Booking[];receipts:Movement[];staff:Movement[];expenses:Movement[]}|null>(null);
  const attempt=useRef<{id:string;signature:string}|null>(null);
@@ -31,7 +34,8 @@ export function FinancePanel({client,onChange}:{client:SupabaseClient;onChange:(
  const booking=eligible.find(b=>b.id===selected);
  async function save(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(lock.current||!data||kind==="receipt"&&!booking)return;
-  const f=new FormData(e.currentTarget),amount=Number(f.get("amount")),paid_on=String(f.get("paid_on")),reference=String(f.get("reference")||"").trim();
+  const form=e.currentTarget;
+  const f=new FormData(form),amount=Number(f.get("amount")),paid_on=String(f.get("paid_on")),reference=String(f.get("reference")||"").trim();
   if(!Number.isFinite(amount)||cents(amount)<=0||amount>99999999.99||!paid_on||paid_on>limaToday()||!reference||reference.length>120){setError("Revisa importe, fecha y referencia.");return}
   let payload:Record<string,unknown>={amount:cents(amount)/100,paid_on,reference};
   const table=kind==="receipt"?"hogar_customer_receipts":"hogar_operating_expenses";
@@ -44,13 +48,12 @@ export function FinancePanel({client,onChange}:{client:SupabaseClient;onChange:(
    payload={...payload,category,description};
   }
   const signature=JSON.stringify({table,payload});
-  if(attempt.current?.signature!==signature){if(!window.confirm("Confirma que este movimiento ya ocurrió. LimpiaGo solo registra el dinero; no realiza cobros ni transferencias. El registro no puede eliminarse desde el panel."))return;attempt.current={id:crypto.randomUUID(),signature}}
+  if(attempt.current?.signature!==signature){if(!await confirm({title:kind==="receipt"?"Confirmar cobro":"Confirmar gasto",description:"Importe: "+money(amount)+". Fecha: "+paid_on+".\nConfirma que el movimiento ya ocurrió. LimpiaGo no realiza cobros ni transferencias. Este registro no puede eliminarse desde el panel.",confirmLabel:"Guardar movimiento"}))return;attempt.current={id:crypto.randomUUID(),signature}}
   lock.current=true;setBusy(true);setError("");setMessage("");
-  const form=e.currentTarget;
   try{
    const r=await client.from(table).insert({...payload,id:attempt.current!.id});
    if(r.error){if(r.error.code==="23505"){const check=await client.from(table).select("id").eq("id",attempt.current!.id).maybeSingle();if(check.error||!check.data){setError("No se pudo confirmar el registro. Reintenta con los mismos datos.");return}}else{setError(r.error.code==="23514"?"El importe o estado del servicio ya no permite este movimiento. Actualiza.":"No se pudo confirmar el registro. Reintenta con los mismos datos.");return}}
-   attempt.current=null;setMessage("Movimiento registrado.");form.reset();setSelected("");await load();await onChange();
+   attempt.current=null;setMessage("Movimiento registrado.");toast.success("Movimiento registrado");form.reset();setSelected("");await load();await onChange();
   }catch{setError("No se pudo confirmar el registro. Reintenta con los mismos datos.")}finally{lock.current=false;setBusy(false)}
  }
  const filter=(rows:Movement[])=>rows.filter(r=>r.paid_on.startsWith(period));
@@ -63,7 +66,7 @@ export function FinancePanel({client,onChange}:{client:SupabaseClient;onChange:(
  const districts=[...new Set(completed.map(b=>b.district))].map(name=>{const rows=completed.filter(b=>b.district===name);const sales=rows.reduce((n,b)=>n+cents(b.price),0),labor=rows.reduce((n,b)=>n+cents(b.provider_cost),0);return {name,count:rows.length,sales,labor,margin:sales-labor}}).sort((a,b)=>b.margin-a.margin);
  const flows=[{name:"Cobros",value:income,color:"#087f75"},{name:"Pagos al personal",value:salary,color:"#57798b"},{name:"Gastos operativos",value:costs,color:"#a56b35"}];const max=Math.max(1,...flows.map(f=>f.value));
  const movements=[...receipts.map(r=>({...r,label:"Cobro",sign:1})),...staff.map(r=>({...r,label:"Pago al personal",sign:-1})),...expenses.map(r=>({...r,label:"Gasto operativo",sign:-1}))].sort((a,b)=>b.paid_on.localeCompare(a.paid_on)||b.id.localeCompare(a.id));
- return <section className="workforce"><div className="admin-heading"><div><p className="eyebrow">FINANZAS · PEN</p><h2>Resultados y flujo de caja</h2><p>Información financiera basada en movimientos registrados, sin estimaciones de cobros.</p></div><button type="button" className="button secondary" onClick={()=>{setError("");void load()}} disabled={busy}>Actualizar</button></div>
+ return <section className="workforce">{dialog}<div className="admin-heading"><div><p className="eyebrow">FINANZAS · PEN</p><h2>Resultados y flujo de caja</h2><p>Información financiera basada en movimientos registrados, sin estimaciones de cobros.</p></div><button type="button" className="button secondary" onClick={()=>{setError("");void load()}} disabled={busy}>Actualizar</button></div>
  <div className="admin-search"><label>Periodo<input type="month" value={period} onChange={e=>setPeriod(e.target.value||limaToday().slice(0,7))}/></label></div>
  {error&&<p className="form-error" role="alert">{error}</p>}{message&&<p className="admin-notice" role="status">{message}</p>}
  {data&&<><div className="admin-kpis">{[["Cobros del mes",income],["Pagado al personal",salary],["Gastos operativos",costs],["Flujo neto registrado",cash],["Cuentas por cobrar (total)",outstanding]].map(([label,v])=><article key={label}><small>{label}</small><strong>{soles(Number(v))}</strong></article>)}</div>
