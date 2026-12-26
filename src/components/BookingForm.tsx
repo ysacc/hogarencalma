@@ -13,6 +13,10 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
   const [today,setToday]=useState("");
   const [prepared,setPrepared]=useState<string|null>(null);
   const [error,setError]=useState("");
+  const [phone,setPhone]=useState("");
+  const [consent,setConsent]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [tracking,setTracking]=useState("");
   useEffect(()=>{
     setToday(limaToday());
     function choose(e:Event) {
@@ -33,13 +37,23 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
   }
   const plan=HOURLY_PLANS.find(p=>p.hours===input.hours);
   const selected=SERVICES.find(s=>s.slug===input.service) ?? SERVICES[0];
-  function submit(event:FormEvent<HTMLFormElement>){
+  async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!validateBooking(input)){
       setError("Revisa el nombre, distrito y una fecha válida de hoy en adelante.");
       return;
     }
-    setPrepared(bookingUrl(input,origin,discovery));
+    if(busy) return;
+    const normalized=phone.replace(/[\s()-]/g,"");
+    if(!/^\+[1-9]\d{6,14}$/.test(normalized)||!consent){setError("Indica un teléfono internacional válido y acepta la privacidad.");return;}
+    setBusy(true);setError("");setPrepared(null);
+    try{
+      const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:input.name,customer_phone:normalized,district:input.district,service:selected.label,service_date:input.date,duration_hours:input.hours??4,preferred_language:"es",consent,notes:[input.property,input.size,input.slot,input.products,input.notes,origin,discovery,"Duración referencial"].filter(Boolean).join(" | ")})});
+      const result=await response.json();
+      if(!response.ok||!result.success||typeof result.trackingCode!=="string")throw new Error("No pudimos registrar tu consulta. Intenta nuevamente.");
+      setTracking(result.trackingCode);
+      setPrepared(bookingUrl(input,origin,discovery)+"%0A"+encodeURIComponent("Código de seguimiento: "+result.trackingCode));
+    }catch(e){setError(e instanceof Error?e.message:"No pudimos registrar tu consulta.");}finally{setBusy(false);}
   }
   return <div className="booking-shell" id="reservar">
     <div className="booking-intro">
@@ -63,6 +77,8 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
       </div>
       {input.service==="limpieza-mantenimiento"&&plan&&<div><button type="button" className="text-button" onClick={()=>setAdjustHours(v=>!v)}>{adjustHours?"Ocultar ajuste":"Ajustar duración (opcional)"}</button>{adjustHours&&<label>Duración deseada<select value={input.hours??""} onChange={e=>change("hours",Number(e.target.value))}>{HOURLY_PLANS.map(p=><option key={p.hours} value={p.hours}>{p.hours} horas</option>)}</select></label>}</div>}
       <label>Tu nombre<input autoComplete="given-name" maxLength={80} required value={input.name} placeholder="¿Cómo te llamas?" onChange={e=>change("name",e.target.value)}/></label>
+      <label>Teléfono internacional<input type="tel" autoComplete="tel" required maxLength={30} placeholder="+51 999 999 999" value={phone} onChange={e=>{setPhone(e.target.value);setPrepared(null)}}/></label>
+      <label><span><input type="checkbox" required checked={consent} onChange={e=>{setConsent(e.target.checked);setPrepared(null)}}/> Acepto el tratamiento de mis datos para gestionar la consulta según la <a href="/privacidad/">política de privacidad</a>.</span></label>
       <details className="quote-details" open={input.notes.includes("Extras solicitados:")||undefined}><summary>Cuéntanos más de tu hogar <span>Opcional</span></summary><div className="quote-details-body">
         <div className="field-grid"><label>Tipo de vivienda<select value={input.property} onChange={e=>change("property",e.target.value)}>{PROPERTY_TYPES.map(s=><option key={s}>{s}</option>)}</select></label>
         <label>Ambientes o tamaño<input maxLength={100} placeholder="Ej. 2 dormitorios, 1 baño" value={input.size} onChange={e=>change("size",e.target.value)}/></label></div>
@@ -71,8 +87,8 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
         <label>¿Algo que debamos priorizar?<textarea maxLength={400} rows={3} value={input.notes} placeholder="Ej. cocina y baños. Evita escribir tu dirección exacta aquí." onChange={e=>change("notes",e.target.value)}/></label>
       </div></details>
       {error&&<p className="form-error" role="alert">{error}</p>}
-      {prepared ? <div className="prepared" role="status"><CheckCircle2 size={22}/><div><strong>Consulta lista, aún no enviada</strong><p>Abre WhatsApp, revisa el resumen y envíalo para que podamos confirmarte.</p><a className="button primary" href={prepared} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={18}/></a></div></div> : <button className="button primary form-cta" type="submit"><Calendar size={19}/> Preparar solicitud <ArrowRight size={18}/></button>}
-      <p className="small-print">No almacenamos tu formulario. El mensaje incluye la página de origen y, si lo eliges, cómo nos conociste; puedes revisarlo y decidir si lo envías por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>
+      {prepared ? <div className="prepared" role="status"><CheckCircle2 size={22}/><div><strong>Consulta registrada: {tracking}</strong><p>Abre WhatsApp, revisa el resumen y envíalo para que podamos confirmarte.</p><a className="button primary" href={prepared} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={18}/></a></div></div> : <button className="button primary form-cta" type="submit" disabled={busy}><Calendar size={19}/> {busy?"Registrando...":"Registrar solicitud"} <ArrowRight size={18}/></button>}
+      <p className="small-print">Registramos tu consulta para coordinar el servicio. Puedes revisar el mensaje antes de enviarlo por WhatsApp. <a href="/privacidad/">Privacidad</a>.</p>
     </form>
   </div>
 }
