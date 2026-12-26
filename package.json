@@ -7,7 +7,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test $(find tests -maxdepth 1 -name '*.test.mjs' ! -name 'seo.test.mjs' ! -name 'media.test.mjs' | sort)",
+    "test:integration": "node --experimental-strip-types --test tests/seo.test.mjs tests/media.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",
