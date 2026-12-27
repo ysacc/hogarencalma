@@ -54,7 +54,7 @@ function Login({client,recoveryError=false}:{client:SupabaseClient;recoveryError
    else {const {error}=await client.auth.signInWithPassword({email,password});if(error)setNotice("No se pudo iniciar sesión. Revisa tu clave y confirma tu correo.")}
   }catch{setNotice("No se pudo conectar. Vuelve a intentar.")}finally{setBusy(false)}
  }
- return <div className="admin-login"><p className="eyebrow">ACCESO PRIVADO</p><h1>Tu operación, en orden.</h1><p>Solo las cuentas autorizadas pueden acceder a las reservas y los cobros.</p><form className="booking-form" onSubmit={submit}>
+ return <div className="admin-login"><a className="lg-private-home" href="/"><img src="/limpiago-logo.svg" alt="LimpiaGo, inicio" width={132} height={38}/></a><p className="eyebrow">ACCESO PRIVADO</p><h1>Tu operación, en orden.</h1><p>Solo las cuentas autorizadas pueden acceder a las reservas y los cobros.</p><form className="booking-form" onSubmit={submit}>
  <h3>{mode==="login"?"Iniciar sesión":mode==="register"?"Activar cuenta autorizada":"Recuperar contraseña"}</h3>
  <label>Correo electrónico<input name="email" type="email" required autoComplete="email" maxLength={254}/></label>
  {mode!=="reset"&&<label>Contraseña<input name="password" type="password" required minLength={mode==="register"?12:1} autoComplete={mode==="register"?"new-password":"current-password"}/>{mode==="register"&&<small>Usa al menos 12 caracteres y confirma tu correo.</small>}</label>}
@@ -142,7 +142,7 @@ function CommercialPanel({bookings,onEdit}:{bookings:CommercialBooking[];onEdit:
  return <section aria-label="Gestión comercial">
  <div className="admin-heading"><div><p className="eyebrow">CRM COMERCIAL</p><h2>Embudo y seguimiento</h2><p>Gestiona las consultas web y manuales desde el primer contacto hasta el cierre.</p></div></div>
  <div className="lg-pipeline"><div className="admin-heading"><h3>Distribución de solicitudes</h3><button type="button" className="button secondary" onClick={()=>setStage("todos")}>Ver todas</button></div><div className="lg-pipeline-grid">{stageRows.map(([k,label])=>{const count=bookings.filter(b=>b.status===k).length;return <button key={k} type="button" className={"lg-stage "+(stage===k?"selected":"")} aria-pressed={stage===k} onClick={()=>setStage(stage===k?"todos":k)}><span>{label}</span><strong>{count}</strong><span className="lg-stage-track"><span style={{width:(bookings.length?count/bookings.length*100:0)+"%"}}/></span></button>})}</div><p className="small-print">Selecciona un estado para filtrar la tabla.</p></div>
- <p className="admin-notice">{bookings.filter(stale).length} consultas o cotizaciones sin cambios en 24 horas o más.</p>
+ {bookings.some(stale)&&<p className="admin-notice">{bookings.filter(stale).length} consultas o cotizaciones sin cambios en 24 horas o más.</p>}
  {history&&<div className="info-card"><div className="admin-heading"><h3>Historial del cliente ({past.length})</h3><button type="button" className="button secondary" onClick={()=>setHistory(null)}>Cerrar historial</button></div>{past.map(b=><p key={b.id}>{b.service_date} · {b.service} · {STATUSES[b.status]} · {b.price===null?"Por cotizar":money(b.price)} <button type="button" className="text-button admin-link" onClick={()=>onEdit(b)}>Abrir</button></p>)}</div>}
  <BookingTable bookings={bookings} stage={stage} onStage={setStage} onEdit={onEdit} onContact={contactLink} onHistory={b=>{const phone=contactPhone(b.customer_phone);if(phone)setHistory(phone);else toast.error("El teléfono no es válido para agrupar el historial.")}} commercial/>
  </section>
@@ -162,7 +162,7 @@ function Workspace({client,session}:{client:SupabaseClient;session:Session}){
   setError("");const {data:membership,error:memberError}=await client.from("hogar_members").select("role").maybeSingle();
   if(memberError){setRole(null);setAuthorized(null);setError("No se pudo comprobar el acceso. Actualiza e inténtalo nuevamente.");return}
   if(!membership){setRole(null);setAuthorized(false);setBookings([]);setProviders([]);setBlocks([]);seen.current=null;setNewCount(0);return}
-  setRole(membership.role);if(membership.role!=="admin")setTab(t=>t==="seguridad"||t==="videos"?"comercial":t);setAuthorized(true);
+  setRole(membership.role);if(membership.role!=="admin"){setTab(t=>t==="seguridad"||t==="videos"?"comercial":t);setNavGroup(g=>g==="settings"?"sales":g)}setAuthorized(true);
   const fetchAll=async(table:string)=>{const rows:unknown[]=[];for(let offset=0;;offset+=500){const result=await client.from(table).select("*").order("id").range(offset,offset+499);if(result.error)throw Error("read");rows.push(...(result.data??[]));if((result.data??[]).length<500)return rows}};
   const [b,p,a]=await Promise.all([fetchAll("hogar_bookings"),fetchAll("hogar_providers"),fetchAll("hogar_availability_blocks")]);
   const rows=(b as CommercialBooking[]).sort((a,b)=>a.service_date.localeCompare(b.service_date)||a.start_time.localeCompare(b.start_time));const ids=new Set(rows.map(row=>row.id));if(seen.current){const previous=seen.current;const added=rows.filter(row=>row.status==="consulta"&&!previous.has(row.id)).length;if(added)setNewCount(n=>n+added)}seen.current=ids;setBookings(rows);setProviders((p as Provider[]).sort((a,b)=>a.name.localeCompare(b.name,"es")));setBlocks(a as AvailabilityBlock[]);
