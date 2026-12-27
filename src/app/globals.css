@@ -102,3 +102,13 @@ h1,h2{font-family:inherit;font-weight:760;letter-spacing:-.055em;line-height:1.0
 .lg-insights .info-card{min-width:0}.lg-insight-chart{height:170px;display:flex;gap:3px;align-items:stretch;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#e6ebe4 calc(25% - 1px),#e6ebe4 25%);margin-top:20px}.lg-insight-column{flex:1;min-width:0;display:flex;align-items:flex-end}.lg-insight-column span{display:block;background:var(--green);border-radius:4px 4px 0 0;width:100%}.lg-insight-axis{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin:6px 0 14px}.lg-insights details summary{font-weight:700;cursor:pointer;font-size:.85rem;margin:10px 0}.lg-insights input[type=range]{display:block;width:100%;accent-color:var(--green);margin:10px 0}.lg-insights .info-card h3{display:flex;gap:8px;align-items:center}.lg-insights .lg-table-scroll{margin-top:10px}.lg-insights .lg-data-table{min-width:400px}@media(max-width:600px){.lg-insight-chart{height:120px;gap:1px}.lg-insight-column span{border-radius:1px 1px 0 0}}
 
 .lg-nps-scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin:10px 0}.lg-nps-scale button{min-height:42px;padding:4px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:700;color:var(--ink)}.lg-nps-scale button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}.lg-nps-labels{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}@media(max-width:480px){.lg-nps-scale{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
+
+/* Managed website videos — respect the existing media card and design system. */
+.lg-site-videos .media-grid{align-items:start}
+.lg-published-video .media-frame,.lg-published-video .lg-video-placeholder{aspect-ratio:16/9;position:relative;width:100%;background:#15372d;overflow:hidden}
+.lg-published-video .media-frame video,.lg-video-placeholder img{display:block;width:100%;height:100%;object-fit:contain}
+.lg-video-placeholder img{object-fit:cover;filter:brightness(.7)}
+.lg-video-placeholder .lg-video-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-height:46px;white-space:nowrap;z-index:1}
+.lg-video-transcript{white-space:pre-wrap;overflow-wrap:anywhere}
+.lg-published-video details{margin-top:1rem}
+.lg-published-video details summary{cursor:pointer;font-weight:700}
