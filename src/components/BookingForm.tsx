@@ -73,7 +73,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
       <h3>Solicita una cotización</h3>
       <div className="field-grid">
         <label>Servicio<select value={input.service} onChange={e=>change("service",e.target.value as ServiceSlug)}>{SERVICES.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</select></label>
-        <label>Distrito<select required value={input.district} onChange={e=>change("district",e.target.value)}><option value="">Selecciona tu distrito</option>{ZONES.map(z=><option key={z.slug} value={z.name}>{z.name}</option>)}</select></label>
+        <label>Distrito<select aria-label="Distrito" required value={input.district} onChange={e=>change("district",e.target.value)}><option value="">Selecciona tu distrito</option>{ZONES.map(z=><option key={z.slug} value={z.name}>{z.name}</option>)}</select></label>
         <label>Fecha preferida<input type="date" min={today||undefined} required value={input.date} onChange={e=>change("date",e.target.value)}/></label>
         <label>Horario preferido<select value={input.slot} onChange={e=>change("slot",e.target.value)}>{SLOTS.map(s=><option key={s}>{s}</option>)}</select></label>
       </div>
