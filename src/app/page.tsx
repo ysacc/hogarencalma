@@ -1,40 +1,12 @@
-import type { Metadata } from "next";
+import type {Metadata} from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, HeartHandshake, MapPin, MessageCircle, ShieldCheck, Sparkles, Play, Leaf, House } from "lucide-react";
-import {GuideCards} from "@/components/GuideCards";
-import { BookingForm } from "@/components/BookingForm";
-import { PremiumExperience } from "@/components/PremiumExperience";
-import { QuickQuote } from "@/components/QuickQuote";
-import { Services } from "@/components/Services";
-import {WebsiteVideos} from "@/components/WebsiteVideos";
-import { HomeMedia } from "@/components/Experience";
-import { Schema } from "@/components/Schema";
-import { FAQ, PHONE_DISPLAY, SITE_URL, ZONES } from "@/lib/catalog";
-import { contactUrl } from "@/lib/booking";
+import {ArrowRight,CheckCircle2,BrushCleaning,MapPin,CalendarDays,Play,BookOpen,ArrowUpRight} from "lucide-react";
+import {Schema} from "@/components/Schema";
+import {QuoteLink,LegacyHomeLinks} from "@/components/QuoteLink";
+import {PHONE_DISPLAY,SITE_URL,SERVICES} from "@/lib/catalog";
 export const metadata:Metadata={alternates:{canonical:"/",languages:{"es-PE":"/",en:"/en/",de:"/de/","x-default":"/"}},openGraph:{siteName:"LimpiaGo",type:"website",locale:"es_PE",images:[{url:"/og.png",width:1200,height:630,alt:"LimpiaGo"}],url:"/",description:"Cotiza servicios de limpieza por horas para casas y departamentos en Lima con LimpiaGo.",title:"Limpieza a domicilio y por horas en Lima | LimpiaGo"}};
-export default function Home(){
- return <>
-  <Schema data={{"@context":"https://schema.org","@graph":[{"@type":["Organization","LocalBusiness"],"@id":SITE_URL+"/#org",name:"LimpiaGo",url:SITE_URL,areaServed:{"@type":"City",name:"Lima, Perú"},logo:SITE_URL+"/limpiago-logo.svg",telephone:PHONE_DISPLAY,contactPoint:{"@type":"ContactPoint",telephone:PHONE_DISPLAY,contactType:"customer service",availableLanguage:["Spanish","English","German"]}},{"@type":"WebSite",name:"LimpiaGo",url:SITE_URL,publisher:{"@id":SITE_URL+"/#org"}},{"@type":"Service",name:"Limpieza a domicilio y por horas en Lima",serviceType:"Limpieza doméstica",provider:{"@id":SITE_URL+"/#org"},areaServed:{"@type":"City",name:"Lima"},url:SITE_URL},{"@type":"FAQPage",mainEntity:FAQ.map(f=>({"@type":"Question",name:f.q,acceptedAnswer:{"@type":"Answer",text:f.a}}))}]}}/>
-  <section className="hero editorial-hero">
-    <div className="container hero-grid">
-      <div className="hero-copy"><span className="hero-badge"><span className="badge-dot"/> Lima · Limpieza a domicilio</span><h1>Limpieza a domicilio en Lima.<br/><em>Más tiempo para ti<span>.</span></em></h1><p>Disfruta más tiempo para ti. Coordinamos limpieza a domicilio para casas y departamentos en Lima, con atención a tus prioridades y a tu rutina.</p>
-      
-      <div className="hero-actions"><a className="button primary hero-main-btn" href="#cotizador">Cotizar mi limpieza <ArrowRight size={20}/></a><a className="button hero-play-btn" href="#experiencia"><span><Play size={15} fill="currentColor"/></span> Conócenos</a></div>
-      <div className="hero-trust"><span><CheckCircle2 size={17}/> Precio acordado</span><span><CheckCircle2 size={17}/> Horario a tu medida</span></div></div>
-      <div className="hero-visual"><div className="hero-photo"><img src="/media/hero.webp" alt="Ilustración fotográfica de una visita de limpieza en un hogar luminoso" width="1200" height="800" fetchPriority="high"/><div className="hero-photo-caption"><span><Sparkles size={18}/> Tiempo para ti</span><small>Limpieza a tu medida.</small></div><small className="visual-credit">Imagen ilustrativa</small></div><div className="hero-stamp" aria-hidden="true"><Leaf size={28}/><span>LIMPIA<br/>GO</span></div></div>
-    </div>
-  </section>
-  <QuickQuote/>
-  <section className="benefit-strip"><div className="container benefit-grid"><div><Clock3/><span><strong>Por horas</strong><small>Solo lo que necesitas</small></span></div><div><MessageCircle/><span><strong>Contacto directo</strong><small>Coordinación por WhatsApp</small></span></div><div><ShieldCheck/><span><strong>Alcance acordado</strong><small>Sin cargos sorpresa</small></span></div></div></section>
-  <PremiumExperience/>
-  <section className="section booking-section"><div className="container"><BookingForm origin="Inicio"/></div></section>
-
-  <section id="servicios" className="section service-section"><div className="container"><p className="eyebrow"><span/> SERVICIOS</p><div className="section-title"><h2>Limpieza para cada<br/>tipo de hogar<span className="accent-dot">.</span></h2><p>Desde una visita de mantenimiento hasta una rutina semanal. Confirmamos el alcance y precio antes de atenderte.</p></div><Services/></div></section>
-  <section className="section steps-section" id="como-funciona"><div className="container"><p className="eyebrow"><span/> ASÍ DE SIMPLE</p><div className="section-title"><h2>Tu próxima limpieza<br/>en tres pasos<span className="accent-dot">.</span></h2><p>Una conversación y una visita coordinada. Tú decides qué necesitas.</p></div><div className="steps"><article><span className="step-num">01</span><CalendarDays/><h3>Describe tu hogar</h3><p>Calculamos una duración orientativa según tu vivienda.</p></article><article><span className="step-num">02</span><MessageCircle/><h3>Confirma por WhatsApp</h3><p>Verificamos disponibilidad, insumos, personal y tarifa final.</p></article><article><span className="step-num">03</span><HeartHandshake/><h3>Recibe tu visita</h3><p>Una vez acordado, coordinamos el ingreso y las prioridades de limpieza.</p></article></div></div></section>
-  <section className="section experience-section" id="experiencia"><div className="container"><p className="eyebrow"><span/> INSPIRACIÓN Y GUÍAS</p><div className="section-title"><h2>Más calma, menos pendientes<span className="accent-dot">.</span></h2><p>Descubre la idea detrás de LimpiaGo y cómo aprovechar mejor cada visita.</p></div><HomeMedia/></div></section>
-  <WebsiteVideos locale="es"/>
-  <section className="section zones-section" id="zonas"><div className="container"><p className="eyebrow"><span/> LIMA, PERÚ</p><div className="section-title"><h2>Cerca de tu hogar<span className="accent-dot">.</span></h2><p>Consulta el distrito. Coordinamos la cobertura según disponibilidad real de personal y traslado.</p></div><div className="lg-zone-links">{ZONES.map(z=><Link key={z.slug} href={`/zonas/${z.slug}/`}><MapPin size={17}/><span>{z.name}</span><ArrowUpRight size={15}/></Link>)}</div><a href={contactUrl("Hola LimpiaGo, quiero consultar la cobertura en mi distrito.")} className="text-button">¿Otro distrito de Lima? Consúltanos <ArrowUpRight size={16}/></a></div></section>
-  <section className="section guide-section"><div className="container"><p className="eyebrow"><span/> CONSEJOS PARA TU HOGAR</p><div className="section-title"><h2>Prepárate para tu próxima visita<span className="accent-dot">.</span></h2><Link className="text-button" href="/guias/">Ver todas las guías <ArrowUpRight size={16}/></Link></div><GuideCards/></div></section>
-  <section className="section"><div className="container faq-layout"><div><p className="eyebrow"><span/> ANTES DE RESERVAR</p><h2>Preguntas frecuentes<span className="accent-dot">.</span></h2><p>Queremos que tengas claro cómo se coordina tu visita.</p></div><div className="faqs">{FAQ.map(f=><details key={f.q}><summary>{f.q}<span>+</span></summary><p>{f.a}</p></details>)}</div></div></section>
- </>
-}
+export default function Home(){return <div className="lg-short-home"><LegacyHomeLinks locale="es"/>
+  <Schema data={{"@context":"https://schema.org","@graph":[{"@type":["Organization","LocalBusiness"],"@id":SITE_URL+"/#org",name:"LimpiaGo",url:SITE_URL,areaServed:{"@type":"City",name:"Lima, Perú"},logo:SITE_URL+"/limpiago-logo.svg",telephone:PHONE_DISPLAY,contactPoint:{"@type":"ContactPoint",telephone:PHONE_DISPLAY,contactType:"customer service",availableLanguage:["Spanish","English","German"]}},{"@type":"WebSite",name:"LimpiaGo",url:SITE_URL,publisher:{"@id":SITE_URL+"/#org"}},{"@type":"Service",name:"Limpieza a domicilio y por horas en Lima",serviceType:"Limpieza doméstica",provider:{"@id":SITE_URL+"/#org"},areaServed:{"@type":"City",name:"Lima"},url:SITE_URL}]}}/>
+<section className="hero editorial-hero lg-home-hero"><div className="container hero-grid"><div className="hero-copy"><span className="hero-badge">Lima · Limpieza a domicilio</span><h1>Limpieza a domicilio en Lima.<br/><em>Más tiempo para ti<span>.</span></em></h1><p>Para casas y departamentos. Cuéntanos qué necesitas y coordinamos el servicio a tu medida.</p><div className="hero-actions"><QuoteLink className="button primary hero-main-btn">Cotizar mi limpieza <ArrowRight size={20}/></QuoteLink><Link className="text-button" href="/precios/">Desde S/ {SERVICES[0].price} · 4 h <ArrowUpRight size={16}/></Link></div><div className="hero-trust"><span><CheckCircle2 size={17}/> Precio referencial sujeto a confirmación</span></div></div><div className="hero-visual"><div className="hero-photo"><img src="/media/hero.webp" alt="Imagen ilustrativa de limpieza de un hogar luminoso" width="1200" height="800" fetchPriority="high"/><small className="visual-credit">Imagen ilustrativa</small></div></div></div></section>
+<section className="container lg-home-directory" aria-label="Explorar LimpiaGo"><h2>¿Qué necesitas?</h2><div className="lg-home-links">{[{href:"/servicios/",name:"Servicios de limpieza",icon:BrushCleaning,desc:"Mantenimiento, profunda y recurrente"},{href:"/zonas/",name:"Distritos de Lima",icon:MapPin,desc:"Consulta la cobertura en tu zona"},{href:"/como-funciona/",name:"Cómo funciona",icon:CalendarDays,desc:"Pasos y preguntas frecuentes"},{href:"/videos/",name:"Videos",icon:Play,desc:"Conoce LimpiaGo"},{href:"/guias/",name:"Guías de limpieza",icon:BookOpen,desc:"Consejos para tu hogar"}].map(({href,name,icon:Icon,desc})=><Link key={href} href={href}><Icon size={21}/><span><strong>{name}</strong><small>{desc}</small></span><ArrowRight size={17}/></Link>)}</div></section>
+</div>}
