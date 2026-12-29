@@ -26,6 +26,9 @@ test("sitio servido: URLs canónicas distintas, sin admin ni testimonios fictici
  assert.ok(admin.includes("noindex")&&admin.includes("Preparando el panel")&&!admin.includes("Panel interno no habilitado"));
  const home=await textAt("/");
  assert.ok(home.includes("Cotizar mi limpieza"),"Current quote CTA");
+ assert.match(home,/<title>Limpieza del hogar en Lima \| LimpiaGo<\/title>/,"Commercial homepage title");
+ assert.match(home,/<h1[^>]*>Limpieza del hogar en Lima\./,"Commercial homepage heading");
+ const guideIndex=await textAt("/guias/");assert.ok(guideIndex.includes("Consejos para preparar tu visita de limpieza"));assert.match(guideIndex,/<a[^>]*href="\/"[^>]*>limpieza del hogar en Lima/,"Contextual internal link from guides");
  assert.ok(!home.includes("Registrar solicitud"),"No embedded form in homepage");
  assert.ok((await textAt("/cotizar/")).includes("Registrar solicitud"),"Standalone quote form");
  for(const key of SECTION_KEYS){for(const locale of ["es","en","de"]){const path=SECTIONS[key][locale];const html=await textAt(path);assert.ok(sitemap.includes(`<loc>${SITE_URL+path}</loc>`),path);assert.ok(html.includes(`rel="canonical" href="${SITE_URL+path}"`),path);for(const [lang,l] of [["es-PE","es"],["en","en"],["de","de"]])assert.ok(html.includes(`hrefLang="${lang}" href="${SITE_URL+SECTIONS[key][l]}"`)||html.includes(`href="${SITE_URL+SECTIONS[key][l]}" hrefLang="${lang}"`),path+" "+lang);const index=await textAt(locale==="es"?"/":"/"+locale+"/");assert.ok(index.includes(`href="${path}"`),path+" home link");}}
