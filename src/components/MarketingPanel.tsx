@@ -1,4 +1,5 @@
 "use client";
+import {SECTIONS} from "@/lib/site-navigation";
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {BarChart3,Target,Link2,Plus,RefreshCw,Copy,Pause,Play} from "lucide-react";
@@ -23,7 +24,7 @@ export function MarketingPanel({client,bookings,onReload}:{client:SupabaseClient
  const selectedBooking=leads.find(b=>b.id===selected);
  const manual=attributions.find(a=>a.booking_id===selected);
  const selectedAttribution=selectedBooking?attributionFor(selectedBooking,attributions,campaigns):null;
- const link=(c:Campaign)=>"https://limpiago.lat"+(locale==="es"?"/":"/"+locale+"/")+"?lg_campaign="+encodeURIComponent(c.code)+(locale==="es"?"#cotizador":"#quote");
+ const link=(c:Campaign)=>"https://limpiago.lat"+SECTIONS.quote[locale]+"?lg_campaign="+encodeURIComponent(c.code);
  const activeCampaign=(c:Campaign)=>c.active&&c.starts_on<=limaToday()&&(!c.ends_on||c.ends_on>=limaToday());
  async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(lock.current||!data||loading)return;const f=new FormData(e.currentTarget);const code=String(f.get("code")||"").trim().toUpperCase(),name=String(f.get("name")||"").trim(),kind=String(f.get("kind")),channel=String(f.get("channel")),segment=String(f.get("segment")),offer=String(f.get("offer")||"").trim(),starts_on=String(f.get("starts_on")),ends_on=String(f.get("ends_on")||"")||null,budget=f.get("budget")?Number(f.get("budget")):null;
