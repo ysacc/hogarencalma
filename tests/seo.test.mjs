@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 const base=process.env.QA_BASE_URL||"http://127.0.0.1:3100";
 async function textAt(path){const r=await fetch(base+path);assert.equal(r.status,200,path);return r.text()}
 import {GUIDES} from "../src/lib/guides.ts";
+import {SECTIONS,SECTION_KEYS} from "../src/lib/site-navigation.ts";
 import {SERVICES,ZONES,SITE_URL} from "../src/lib/catalog.ts";
 
 test("sitio servido: URLs canónicas distintas, sin admin ni testimonios ficticios",async()=>{
- const paths=["/","/precios/",...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
+ const paths=["/","/precios/","/limpieza/departamentos/","/limpieza/airbnb/",...SECTION_KEYS.map(k=>SECTIONS[k].es),...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
  assert.equal(new Set(paths).size,paths.length);
  const sitemap=await textAt("/sitemap.xml");
  const titles=new Set;
@@ -24,7 +25,10 @@ test("sitio servido: URLs canónicas distintas, sin admin ni testimonios fictici
  const admin=await textAt("/admin/");
  assert.ok(admin.includes("noindex")&&admin.includes("Preparando el panel")&&!admin.includes("Panel interno no habilitado"));
  const home=await textAt("/");
- assert.ok(home.includes("Registrar solicitud"),"Current quote CTA");
+ assert.ok(home.includes("Cotizar mi limpieza"),"Current quote CTA");
+ assert.ok(!home.includes("Registrar solicitud"),"No embedded form in homepage");
+ assert.ok((await textAt("/cotizar/")).includes("Registrar solicitud"),"Standalone quote form");
+ for(const key of SECTION_KEYS){for(const locale of ["es","en","de"]){const path=SECTIONS[key][locale];const html=await textAt(path);assert.ok(sitemap.includes(`<loc>${SITE_URL+path}</loc>`),path);assert.ok(html.includes(`rel="canonical" href="${SITE_URL+path}"`),path);for(const [lang,l] of [["es-PE","es"],["en","en"],["de","de"]])assert.ok(html.includes(`hrefLang="${lang}" href="${SITE_URL+SECTIONS[key][l]}"`)||html.includes(`href="${SITE_URL+SECTIONS[key][l]}" hrefLang="${lang}"`),path+" "+lang);const index=await textAt(locale==="es"?"/":"/"+locale+"/");assert.ok(index.includes(`href="${path}"`),path+" home link");}}
  assert.match(home.replace(/<!--.*?-->/g,""),/S\/\s*90/,"Reference price");
  assert.ok(home.includes("wa.me/51928577224"),"Contact link");
  assert.equal((await fetch(base+"/og.png")).status,200);
