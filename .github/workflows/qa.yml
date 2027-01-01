@@ -68,4 +68,14 @@ jobs:
 
       - name: Cloudflare static migration feasibility (preview only)
         if: github.ref == 'refs/heads/qa/cloudflare-static-pilot'
+        env:
+          LG_PREVIEW_OUTPUT: ${{ runner.temp }}/limpiago-cloudflare-qa
         run: node scripts/check-cloudflare-static.mjs
+      - name: Store isolated noindex preview
+        if: github.ref == 'refs/heads/qa/cloudflare-static-pilot'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: limpiago-cloudflare-qa
+          path: ${{ runner.temp }}/limpiago-cloudflare-qa/
+          if-no-files-found: error
+          retention-days: 3
