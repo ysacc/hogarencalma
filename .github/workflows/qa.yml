@@ -65,3 +65,7 @@ jobs:
           QA_BASE_URL=http://127.0.0.1:3100 npm run test:integration
 
           QA_BASE_URL=http://127.0.0.1:3100 QA_PLAYWRIGHT_MODULE="$RUNNER_TEMP/limpiago-qa/node_modules/playwright/index.mjs" node --test --test-concurrency=1 tests/browser.e2e.mjs
+
+      - name: Cloudflare static migration feasibility (preview only)
+        if: github.ref == 'refs/heads/qa/cloudflare-static-pilot'
+        run: node scripts/check-cloudflare-static.mjs
