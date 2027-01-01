@@ -12,7 +12,7 @@ try {
  // API remains intact in the repo. The static preview deliberately omits it.
  rmSync(join(temp,'src/app/api/bookings'),{recursive:true,force:true});
  writeFileSync(join(temp,'next.config.ts'), 'import type { NextConfig } from "next";\nconst config:NextConfig={output:"export",trailingSlash:true,images:{unoptimized:true}};\nexport default config;\n');
- const result=spawnSync('npm',['run','build'],{cwd:temp,stdio:'inherit',env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-placeholder-not-a-key',BOOKING_EDGE_TOKEN:'qa-placeholder-not-a-token'}});
+ const result=spawnSync('npx',['--no-install','next','build'],{cwd:temp,stdio:'inherit',env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-placeholder-not-a-key',BOOKING_EDGE_TOKEN:'qa-placeholder-not-a-token'}});
  assert.equal(result.status,0,'Static export failed; do not deploy');
  const out=join(temp,'out');
  for(const route of ['index.html','en/index.html','de/index.html','admin/index.html','staff/index.html','cliente/index.html','evaluar/index.html','en/account/index.html','de/konto/index.html','sitemap.xml','robots.txt']) {
@@ -21,6 +21,12 @@ try {
  // This artifact is proof only; no production endpoint or credential.
  writeFileSync(join(out,'_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n');
  writeFileSync(join(out,'robots.txt'), 'User-agent: *\nDisallow: /\n');
+ if(process.env.LG_PREVIEW_OUTPUT) {
+  const target=process.env.LG_PREVIEW_OUTPUT;
+  cpSync(out,join(target,'assets'),{recursive:true});
+  cpSync('cloudflare-preview/worker.mjs',join(target,'worker.mjs'));
+  writeFileSync(join(target,'wrangler.jsonc'),JSON.stringify({name:'limpiago-static-qa',main:'worker.mjs',compatibility_date:'2026-12-31',workers_dev:true,assets:{directory:'./assets',binding:'ASSETS',run_worker_first:true,html_handling:'force-trailing-slash',not_found_handling:'404-page'},vars:{BOOKING_ENABLED:'false'}},null,2));
+ }
  const count=(p)=>readdirSync(p,{withFileTypes:true}).reduce((n,x)=>n+(x.isDirectory()?count(join(p,x.name)):1),0);
  console.log('Static pages proof:',count(out),'files; 11 required paths checked; no booking route or credentials.');
 } finally {rmSync(temp,{recursive:true,force:true});}
