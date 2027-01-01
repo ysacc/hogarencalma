@@ -1,0 +1,91 @@
+name: LimpiaGo isolated OpenNext feasibility
+on:
+  push:
+    branches: ["qa/cloudflare-opennext-pilot"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: opennext-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: qa-placeholder-not-a-key
+      BOOKING_EDGE_TOKEN: qa-placeholder-not-a-token
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Install exact compatible adapter versions in disposable runner
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --save-exact --no-audit --no-fund next@16.5.2 react@19.3.1 react-dom@19.3.1 @opennextjs/cloudflare@1.21.2 wrangler@4.160.1
+          npm ls next react react-dom @opennextjs/cloudflare wrangler
+      - name: Prepare only local configuration (no auth or deployment)
+        run: |
+          cat > open-next.config.ts <<'EOF'
+          import {defineCloudflareConfig} from "@opennextjs/cloudflare";
+          export default defineCloudflareConfig();
+          EOF
+          cat > wrangler.jsonc <<'EOF'
+          {"name":"limpiago-opennext-qa","main":".open-next/worker.js","compatibility_date":"2026-12-31","compatibility_flags":["nodejs_compat"],"assets":{"directory":".open-next/assets","binding":"ASSETS"},"workers_dev":false}
+          EOF
+          cat > .dev.vars <<'EOF'
+          NEXT_PUBLIC_SUPABASE_URL=https://example.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=qa-placeholder-not-a-key
+          BOOKING_EDGE_TOKEN=qa-placeholder-not-a-token
+          EOF
+          cat > next.config.ts <<'EOF'
+          import type { NextConfig } from "next";
+          const config: NextConfig = { trailingSlash: true, images: { unoptimized: true }, async headers(){return [{source:"/:path*",headers:[{key:"X-Robots-Tag",value:"noindex, nofollow"}]}] } };
+          export default config;
+          EOF
+      - name: Unit and TypeScript regression
+        run: |
+          npm test
+          npm run typecheck
+      - name: Build adapted bundle
+        run: npx --no-install opennextjs-cloudflare build
+      - name: Dry-run only; check bundle and asset limits
+        run: |
+          set -euo pipefail
+          npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry"
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path(os.environ['RUNNER_TEMP'])/'worker-dry'
+          files=[f for f in p.rglob('*') if f.is_file() and f.suffix in ('.js','.mjs','.wasm','.json')]
+          size=sum(f.stat().st_size for f in files)
+          print("Dry bundle bytes:",size)
+          assert size <= 64*1024*1024
+          a=Path('.open-next/assets')
+          files=[f for f in a.rglob('*') if f.is_file()]
+          print("Static assets:",len(files),"max bytes",max(f.stat().st_size for f in files))
+          assert len(files)<=20000 and max(f.stat().st_size for f in files)<=25*1024*1024
+          PY
+      - name: Local Worker runtime smoke
+        run: |
+          set -euo pipefail
+          npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/workerd.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/workerd.log"' EXIT
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:8787/ >/dev/null; then break; fi; sleep 1; done
+          for path in / /en/ /de/ /admin/ /staff/ /cliente/ /evaluar/ /sitemap.xml /robots.txt /en/account/ /de/konto/; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8787$path")
+            echo "$path $code"
+            test "$code" = 200
+          done
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: text/plain' -d 'invalid' http://127.0.0.1:8787/api/bookings/)
+          test "$code" = 415
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Origin: https://example.invalid' -d '{}' http://127.0.0.1:8787/api/bookings/)
+          test "$code" = 403
+          echo 'Local workerd success; production CPU cannot be inferred from local wall time.'
