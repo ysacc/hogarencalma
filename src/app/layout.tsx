@@ -4,6 +4,7 @@ import { Header, Footer, FloatingContact } from "@/components/SiteLayout";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import {AppToaster} from "@/components/Feedback";
+import {AcquisitionContact} from "@/components/AcquisitionContact";
 import { MobileBookingBar } from "@/components/PremiumExperience";
 
 export const metadata:Metadata={
@@ -17,5 +18,5 @@ export const metadata:Metadata={
   icons:{icon:"/icon.svg"}
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="es-PE"><body><a href="#contenido" className="skip-link">Saltar al contenido</a><Header/><main id="contenido">{children}</main><Footer/><FloatingContact/><MobileBookingBar/><AppToaster/></body></html>
+ return <html lang="es-PE"><body><a href="#contenido" className="skip-link">Saltar al contenido</a><Header/><main id="contenido">{children}</main><Footer/><FloatingContact/><MobileBookingBar/><AppToaster/><AcquisitionContact/></body></html>
 }

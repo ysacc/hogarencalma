@@ -51,3 +51,10 @@ test("guías y zonas conectan la consulta contextual con el WhatsApp comercial",
  assert.equal((await textAt("/google54685175e2973614.html")).trim(),"google-site-verification: google54685175e2973614.html");
  const home=await textAt("/");assert.ok(home.split("<body")[0].includes('name="google-site-verification" content="lkPX0M2cu2gDIBdFjoJqv1zsZkECH80KBTzOX6zY3Ig"'));
 });
+
+test("sitemap alternates link the three languages and localized zone retains correct district",async()=>{
+ const sitemap=await textAt("/sitemap.xml");
+ const xml=sitemap.match(/<url>\s*<loc>https:\/\/limpiago.lat\/en\/miraflores\/<\/loc>[\s\S]*?<\/url>/)?.[0]||"";
+ for(const href of ["/zonas/miraflores/","/en/miraflores/","/de/miraflores/"]){assert.ok(xml.includes(SITE_URL+href),href);}
+ for(const locale of ["en","de"]){const html=await textAt("/"+locale+"/miraflores/");assert.match(html,/<option selected="">Miraflores<\/option>/);}
+});

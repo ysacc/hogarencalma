@@ -1,5 +1,5 @@
 "use client";
-import {marketingMarker} from "@/lib/marketing";
+import {acquisitionContext} from "@/lib/acquisition";
 import {useState, type FormEvent} from "react";
 import {estimateHours} from "@/lib/estimate";
 import {PHONE,ZONES} from "@/lib/catalog";
@@ -10,9 +10,9 @@ const labels={
  de:{title:"Reinigungsangebot anfragen",area:"Wohnfläche",beds:"Schlafzimmer",baths:"Badezimmer",district:"Stadtteil",date:"Wunschtermin",hours:"Geschätzte Dauer",unit:"Stunden",review:"Individuelle Einschätzung erforderlich",submit:"Anfrage registrieren",note:"Preis und Verfügbarkeit werden vor der Buchung bestätigt.",message:"Hallo! Ich möchte ein Reinigungsangebot auf Deutsch.",name:"Ihr Name",phone:"Internationale Telefonnummer",consent:"Ich stimme der Verarbeitung meiner personenbezogenen Daten zur Bearbeitung dieser Anfrage zu.",privacy:"Datenschutzerklärung",busy:"Anfrage wird registriert…",error:"Ihre Anfrage konnte nicht registriert werden. Bitte versuchen Sie es erneut.",invalid:"Geben Sie einen gültigen Namen, eine internationale Telefonnummer und ein gültiges Datum ein und stimmen Sie dem Datenschutz zu.",registered:"Anfrage registriert",code:"Vorgangsnummer",whatsapp:"Weiter zu WhatsApp",stored:"Ihre Anfrage wird zur Koordination der Reinigung gespeichert. Dies ist keine verbindliche Buchung."}
 } as const;
 
-export function LocalizedQuote({locale}:{locale:"en"|"de"}){
+export function LocalizedQuote({locale,initialDistrict,initialService="Mantenimiento"}:{locale:"en"|"de";initialDistrict?:string;initialService?:"Mantenimiento"|"Profunda"|"Recurrente"}){
  const t=labels[locale];
- const [area,A]=useState(70),[beds,B]=useState(2),[baths,C]=useState(1),[district,D]=useState<string>(ZONES[0].name),[date,E]=useState("");
+ const [area,A]=useState(70),[beds,B]=useState(2),[baths,C]=useState(1),[district,D]=useState<string>(initialDistrict||ZONES[0].name),[date,E]=useState("");
  const [name,setName]=useState(""),[phone,setPhone]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [registered,setRegistered]=useState<{code:string;url:string}|null>(null);
  const [fallback,setFallback]=useState<string|null>(null);
@@ -24,10 +24,11 @@ export function LocalizedQuote({locale}:{locale:"en"|"de"}){
   const normalized=phone.replace(/[\s()-]/g,"");
   if(name.trim().length<2||name.trim().length>100||!/^\+[1-9]\d{6,14}$/.test(normalized)||!consent||!validDate(date,limaToday())){setError(t.invalid);return;}
   const duration=estimate?.hours;
-  const details=[t.area+": "+area+" m²",t.beds+": "+beds,t.baths+": "+baths,t.hours+": "+(estimate?.requiresReview?t.review:(duration??"")+" "+t.unit)].join("\n");
+  const serviceName={en:{Mantenimiento:"Hourly cleaning",Profunda:"Deep cleaning",Recurrente:"Recurring cleaning"},de:{Mantenimiento:"Unterhaltsreinigung",Profunda:"Grundreinigung",Recurrente:"Regelmäßige Reinigung"}}[locale][initialService];
+  const details=[serviceName,t.area+": "+area+" m²",t.beds+": "+beds,t.baths+": "+baths,t.hours+": "+(estimate?.requiresReview?t.review:(duration??"")+" "+t.unit)].join("\n");
   setBusy(true);setError("");setFallback(null);
   try{
-   const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name.trim(),customer_phone:normalized,district,service:"Mantenimiento",service_date:date,duration_hours:typeof duration==="number"&&duration>=1&&duration<=12?duration:4,preferred_language:locale,consent,notes:[marketingMarker(window.location.search),details,"Duración y horario referenciales, pendientes de evaluación."].filter(Boolean).join(" | ")})});
+   const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name.trim(),customer_phone:normalized,district,service:initialService,service_date:date,duration_hours:typeof duration==="number"&&duration>=1&&duration<=12?duration:4,preferred_language:locale,consent,notes:[acquisitionContext(),details,"Duración y horario referenciales, pendientes de evaluación."].filter(Boolean).join(" | ")})});
    const result=await response.json();
    if(!response.ok||result.success!==true||typeof result.trackingCode!=="string"||!result.trackingCode)throw new Error(t.error);
    const message=[t.message,t.name+": "+name.trim(),t.phone+": "+normalized,t.district+": "+district,t.date+": "+date,details,t.code+": "+result.trackingCode].join("\n");
