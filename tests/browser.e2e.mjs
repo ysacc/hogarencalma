@@ -71,3 +71,21 @@ test("Private portals do not display public marketing bars or footer",()=>withPa
 
 test("Compact home pages link to independent sections and have no embedded forms or videos",()=>withPage({viewport:{width:390,height:844}},async page=>{for(const [path,quote,sections] of [["/","/cotizar/",["/servicios/","/zonas/","/como-funciona/","/videos/","/guias/"]],["/en/","/en/quote/",["/en/services/","/en/districts/","/en/how-it-works/","/en/videos/"]],["/de/","/de/angebot/",["/de/leistungen/","/de/stadtteile/","/de/ablauf/","/de/videos/"]]]){await page.goto(base+path);await visible(page.locator(".lg-short-home h1"));await page.evaluate(()=>document.fonts.ready);assert.equal(await page.locator("main form,main video").count(),0,path);const height=await page.evaluate(()=>document.documentElement.scrollHeight);assert.ok(height<=2*844,path+" scroll height "+height);console.log("QA compact home "+path+" height="+height+" viewport=844");await visible(page.locator(".lg-home-hero a[href='"+quote+"']").first());for(const dest of sections){const link=page.locator(".lg-home-directory a[href='"+dest+"']");await visible(link);await link.click();await page.waitForURL(base+dest);await visible(page.locator("main h1").first());await noOverflow(page,dest);await page.goto(base+path)}await page.locator(".lg-home-hero a[href='"+quote+"']").first().click();await page.waitForURL(base+quote);await visible(page.locator("main form"));await noOverflow(page,quote)}}));
 test("Spanish standalone quote keeps optional estimation and extras interactive",()=>withPage({viewport:{width:390,height:844}},async page=>{await page.goto(base+"/cotizar/");const option=page.getByText("Calcular duración según mi vivienda (opcional)",{exact:true});await option.click();const estimator=page.locator("#cotizador");await visible(estimator.getByRole("button",{name:"Casa"}));await estimator.getByRole("button",{name:"Casa"}).click();await estimator.getByRole("link",{name:/Continuar con mi solicitud/}).click();await visible(page.locator("#reservar form"));await noOverflow(page,"quote estimate");await page.getByText("Personalizar tareas adicionales (opcional)",{exact:true}).click();await page.getByRole("button",{name:"Interior de horno"}).click();await page.getByRole("link",{name:/Personalizar mi cotización/}).click();assert.match(await page.locator("#reservar textarea").inputValue(),/Interior de horno/)}));
+
+test("First-touch UTM and landing survive navigation without submitting private browsing data",()=>withPage({viewport:{width:390,height:844}},async(page,calls)=>{
+ await page.goto(base+"/en/?utm_source=google&utm_medium=organic&utm_campaign=enero&gclid=secret");
+ await page.waitForFunction(()=>Boolean(sessionStorage.getItem("limpiago-first-touch-v1")));
+ await page.locator(".lg-home-hero a[href='/en/quote/']").first().click();
+ await page.waitForURL(base+"/en/quote/");
+ const form=page.locator("#quote form");
+ await visible(form);assert.equal(calls.length,0);
+ await form.locator('input[type=date]').fill(tomorrow);
+ await form.locator('input[autocomplete="name"]').fill("Cliente QA");
+ await form.locator('input[type=tel]').fill("+12025550100");
+ await form.locator('input[type=checkbox]').check();
+ await form.getByRole("button",{name:"Register request",exact:true}).click();
+ await visible(form.getByText(code,{exact:false}));
+ const body=calls.find(c=>c.path==="booking").body;
+ assert.match(body.notes,/LG-ORIG:\/en\/;lang=en;ref=unknown;src=google;med=organic;cmp=enero/);
+ assert.ok(!body.notes.includes("secret"));
+}));

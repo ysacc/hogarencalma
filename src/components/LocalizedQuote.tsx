@@ -1,6 +1,6 @@
 "use client";
 import {acquisitionContext} from "@/lib/acquisition";
-import {useState, type FormEvent} from "react";
+import {useEffect,useState, type FormEvent} from "react";
 import {estimateHours} from "@/lib/estimate";
 import {PHONE,ZONES} from "@/lib/catalog";
 import {limaToday,validDate} from "@/lib/booking";
@@ -16,6 +16,8 @@ export function LocalizedQuote({locale,initialDistrict,initialService="Mantenimi
  const [name,setName]=useState(""),[phone,setPhone]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [registered,setRegistered]=useState<{code:string;url:string}|null>(null);
  const [fallback,setFallback]=useState<string|null>(null);
+ const [today,setToday]=useState("");
+ useEffect(()=>{setToday(limaToday())},[]);
  const estimate=estimateHours(area,beds,baths);
  function reset(){setRegistered(null);setError("");setFallback(null);}
  async function submit(e:FormEvent<HTMLFormElement>){
@@ -39,7 +41,7 @@ export function LocalizedQuote({locale,initialDistrict,initialService="Mantenimi
  <form className="booking-form" onSubmit={submit}>
  <div className="field-grid">
  <label>{t.district}<select disabled={busy} value={district} onChange={e=>{D(e.target.value);reset()}}>{ZONES.map(z=><option key={z.slug}>{z.name}</option>)}</select></label>
- <label>{t.date}<input disabled={busy} type="date" min={limaToday()} required value={date} onChange={e=>{E(e.target.value);reset()}}/></label>
+ <label>{t.date}<input disabled={busy} type="date" min={today||undefined} required value={date} onChange={e=>{E(e.target.value);reset()}}/></label>
  <label>{t.area}: {area} m²<input disabled={busy} type="range" min="15" max="300" step="5" value={area} onChange={e=>{A(Number(e.target.value));reset()}}/></label>
  <label>{t.beds}<select disabled={busy} value={beds} onChange={e=>{B(Number(e.target.value));reset()}}>{Array.from({length:9},(_,i)=><option key={i}>{i}</option>)}</select></label>
  <label>{t.baths}<select disabled={busy} value={baths} onChange={e=>{C(Number(e.target.value));reset()}}>{Array.from({length:6},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
