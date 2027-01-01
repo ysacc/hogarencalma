@@ -37,7 +37,7 @@ jobs:
           export default defineCloudflareConfig();
           EOF
           cat > wrangler.jsonc <<'EOF'
-          {"name":"limpiago-opennext-qa","main":".open-next/worker.js","compatibility_date":"2026-12-31","compatibility_flags":["nodejs_compat"],"assets":{"directory":".open-next/assets","binding":"ASSETS"},"workers_dev":false}
+          {"name":"limpiago-opennext-qa","main":".open-next/worker.js","compatibility_date":"2026-11-10","compatibility_flags":["nodejs_compat"],"assets":{"directory":".open-next/assets","binding":"ASSETS"},"workers_dev":false}
           EOF
           cat > .dev.vars <<'EOF'
           NEXT_PUBLIC_SUPABASE_URL=https://example.invalid
@@ -78,7 +78,7 @@ jobs:
           npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/workerd.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; cat "$RUNNER_TEMP/workerd.log"' EXIT
-          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:8787/ >/dev/null; then break; fi; sleep 1; done
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8787/ >/dev/null; then break; fi; kill -0 "$server" || exit 1; sleep 1; done
           for path in / /en/ /de/ /admin/ /staff/ /cliente/ /evaluar/ /sitemap.xml /robots.txt /en/account/ /de/konto/; do
             code=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8787$path")
             echo "$path $code"
