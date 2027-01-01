@@ -44,6 +44,9 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=qa-placeholder-not-a-key
           BOOKING_EDGE_TOKEN=qa-placeholder-not-a-token
           EOF
+          cat > src/app/robots.ts <<'EOF'
+          export default function robots(){return {rules:[{userAgent:'*',disallow:'/'}]};}
+          EOF
           cat > next.config.ts <<'EOF'
           import type { NextConfig } from "next";
           const config: NextConfig = { trailingSlash: true, images: { unoptimized: true }, async headers(){return [{source:"/:path*",headers:[{key:"X-Robots-Tag",value:"noindex, nofollow"}]}] } };
@@ -72,6 +75,10 @@ jobs:
           print("Static assets:",len(files),"max bytes",max(f.stat().st_size for f in files))
           assert len(files)<=20000 and max(f.stat().st_size for f in files)<=25*1024*1024
           PY
+      - name: Install isolated browser runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lg-browser" --no-save --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/lg-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Local Worker runtime smoke
         run: |
           set -euo pipefail
@@ -88,4 +95,17 @@ jobs:
           test "$code" = 415
           code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Origin: https://example.invalid' -d '{}' http://127.0.0.1:8787/api/bookings/)
           test "$code" = 403
+          for path in / /en/ /de/ /admin/; do curl -fsSI "http://127.0.0.1:8787$path" | grep -iq '^x-robots-tag: noindex, nofollow'; done
+          curl -fsS http://127.0.0.1:8787/robots.txt | grep -q 'Disallow: /'
+          QA_BASE_URL=http://127.0.0.1:8787 QA_PLAYWRIGHT_MODULE="$RUNNER_TEMP/lg-browser/node_modules/playwright/index.mjs" node --test --test-concurrency=1 tests/browser.e2e.mjs
           echo 'Local workerd success; production CPU cannot be inferred from local wall time.'
+      - name: Package isolated dummy preview (not deployed)
+        run: |
+          tar -czf "$RUNNER_TEMP/limpiago-opennext-qa.tar.gz" .open-next wrangler.jsonc open-next.config.ts package.json package-lock.json
+          sha256sum "$RUNNER_TEMP/limpiago-opennext-qa.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: limpiago-opennext-qa
+          path: ${{ runner.temp }}/limpiago-opennext-qa.tar.gz
+          if-no-files-found: error
+          retention-days: 3
