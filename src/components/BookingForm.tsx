@@ -1,5 +1,5 @@
 "use client";
-import {marketingMarker} from "@/lib/marketing";
+import {acquisitionContext} from "@/lib/acquisition";
 import { useState, useEffect, type FormEvent } from "react";
 import { SERVICES, ZONES, HOURLY_PLANS, type ServiceSlug } from "@/lib/catalog";
 import { bookingUrl, limaToday, validateBooking, SLOTS, PROPERTY_TYPES, PRODUCTS, DISCOVERY_SOURCES, type BookingInput } from "@/lib/booking";
@@ -50,7 +50,7 @@ export function BookingForm({ initialService="limpieza-mantenimiento", initialDi
     if(!/^\+[1-9]\d{6,14}$/.test(normalized)||!consent){setError("Indica un teléfono internacional válido y acepta la privacidad.");return;}
     setBusy(true);setError("");setPrepared(null);setFallback(null);
     try{
-      const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:input.name,customer_phone:normalized,district:input.district,service:selected.label,service_date:input.date,duration_hours:input.hours??4,preferred_language:"es",consent,notes:[marketingMarker(window.location.search),input.property,input.size,input.slot,input.products,input.notes,origin,discovery,"Duración referencial"].filter(Boolean).join(" | ")})});
+      const response=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:input.name,customer_phone:normalized,district:input.district,service:selected.label,service_date:input.date,duration_hours:input.hours??4,preferred_language:"es",consent,notes:[acquisitionContext(),input.property,input.size,input.slot,input.products,input.notes,origin,discovery,"Duración referencial"].filter(Boolean).join(" | ")})});
       const result=await response.json();
       if(!response.ok||!result.success||typeof result.trackingCode!=="string")throw new Error("No pudimos registrar tu consulta. Intenta nuevamente.");
       setTracking(result.trackingCode);

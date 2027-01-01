@@ -1,4 +1,5 @@
 import type {Booking} from "./admin";
+import {suggestedChannel} from "./acquisition.ts";
 export const CHANNELS={google:"Google / Maps",instagram:"Instagram",facebook:"Facebook",whatsapp:"WhatsApp",referral:"Referidos",other:"Otro",unknown:"Sin atribuir"} as const;
 export const SEGMENTS={home:"Hogares",airbnb:"Airbnb",business:"Empresas",international:"Residentes extranjeros",general:"General",unknown:"Sin clasificar"} as const;
 export const KINDS={campaign:"Campaña",coupon:"Cupón",referral:"Referido"} as const;
@@ -27,7 +28,7 @@ export function attributionFor(b:MarketingBooking,manual:Attribution[],campaigns
  if(a)return {channel:a.channel,segment:a.segment,campaignId:a.campaign_id,verified:true};
  const code=requestedCode(b.notes),day=bookingDay(b);
  const c=campaigns.find(v=>v.code===code&&day&&day>=v.starts_on&&(!v.ends_on||day<=v.ends_on));
- return {channel:c?.channel||"unknown",segment:c?.segment||"unknown",campaignId:c?.id||null,verified:false};
+ return {channel:c?.channel||suggestedChannel(b.notes),segment:c?.segment||"unknown",campaignId:c?.id||null,verified:false};
 }
 export function summarize(rows:MarketingBooking[]){
  const confirmed=rows.filter(b=>["confirmada","en_curso","completada"].includes(b.status)).length;
