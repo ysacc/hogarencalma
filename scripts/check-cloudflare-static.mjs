@@ -12,7 +12,10 @@ try {
  // API remains intact in the repo. The static preview deliberately omits it.
  rmSync(join(temp,'src/app/api/bookings'),{recursive:true,force:true});
  writeFileSync(join(temp,'next.config.ts'), 'import type { NextConfig } from "next";\nconst config:NextConfig={output:"export",trailingSlash:true,images:{unoptimized:true}};\nexport default config;\n');
- const result=spawnSync('npx',['--no-install','next','build'],{cwd:temp,stdio:'inherit',env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-placeholder-not-a-key',BOOKING_EDGE_TOKEN:'qa-placeholder-not-a-token'}});
+ // Upstream issue #96261 reports cold builds losing workStore; test one warm-cache retry.
+ const build=()=>spawnSync('npm',['run','build'],{cwd:temp,stdio:'inherit',env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'https://example.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'qa-placeholder-not-a-key',BOOKING_EDGE_TOKEN:'qa-placeholder-not-a-token'}});
+ let result=build();
+ if(result.status!==0){console.log('Cold static export failed; one warm-cache retry.'); result=build();}
  assert.equal(result.status,0,'Static export failed; do not deploy');
  const out=join(temp,'out');
  for(const route of ['index.html','en/index.html','de/index.html','admin/index.html','staff/index.html','cliente/index.html','evaluar/index.html','en/account/index.html','de/konto/index.html','sitemap.xml','robots.txt']) {
