@@ -1,0 +1,37 @@
+name: LimpiaGo remote QA guarded build check
+on:
+  push:
+    branches: ["qa/cloudflare-opennext-pilot"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: remote-qa-guard-${{github.ref}}
+  cancel-in-progress: true
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - run: bash scripts/build-cloudflare-remote-qa.sh
+      - name: Test remote preview hard fence locally
+        run: |
+          set -euo pipefail
+          npx --no-install wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/qa.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/qa.log' EXIT
+          for i in $(seq 1 40); do if curl -fsS http://127.0.0.1:8787/ >/dev/null; then break; fi; sleep 1; done
+          for p in / /en/ /de/ /admin/; do
+            curl -fsSI "http://127.0.0.1:8787$p" | grep -iq '^x-robots-tag: noindex, nofollow'
+          done
+          curl -fsS http://127.0.0.1:8787/robots.txt | grep -q 'Disallow: /'
+          response=$(curl -sS -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8787' -d '{}' http://127.0.0.1:8787/api/bookings/)
+          echo "$response"
+          echo "$response" | grep -q 'Isolated preview; booking disabled'
+          echo 'Guarded preview cannot send booking data to any upstream.'
