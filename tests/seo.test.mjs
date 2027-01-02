@@ -4,7 +4,7 @@ const base=process.env.QA_BASE_URL||"http://127.0.0.1:3100";
 async function textAt(path){const r=await fetch(base+path);assert.equal(r.status,200,path);return r.text()}
 import {GUIDES} from "../src/lib/guides.ts";
 import {SECTIONS,SECTION_KEYS} from "../src/lib/site-navigation.ts";
-import {SERVICES,ZONES,SITE_URL} from "../src/lib/catalog.ts";
+import {FACEBOOK_URL,SERVICES,ZONES,SITE_URL} from "../src/lib/catalog.ts";
 
 test("sitio servido: URLs canónicas distintas, sin admin ni testimonios ficticios",async()=>{
  const paths=["/","/precios/","/limpieza/departamentos/","/limpieza/airbnb/",...SECTION_KEYS.map(k=>SECTIONS[k].es),...SERVICES.map(s=>`/servicios/${s.slug}/`),...ZONES.map(z=>`/zonas/${z.slug}/`),"/guias/",...GUIDES.map(g=>`/guias/${g.slug}/`),"/privacidad/"];
@@ -57,4 +57,23 @@ test("sitemap alternates link the three languages and localized zone retains cor
  const xml=sitemap.match(/<url>\s*<loc>https:\/\/limpiago.lat\/en\/miraflores\/<\/loc>[\s\S]*?<\/url>/)?.[0]||"";
  for(const href of ["/zonas/miraflores/","/en/miraflores/","/de/miraflores/"]){assert.ok(xml.includes(SITE_URL+href),href);}
  for(const locale of ["en","de"]){const html=await textAt("/"+locale+"/miraflores/");assert.match(html,/<option selected="">Miraflores<\/option>/);}
+});
+
+
+test("verified Facebook profile on public footers in all languages",async()=>{
+ const pages=[["/","Sigue a LimpiaGo"],["/en/","Follow LimpiaGo"],["/de/","Folgen Sie LimpiaGo"],["/servicios/","Sigue a LimpiaGo"],["/en/services/","Follow LimpiaGo"],["/de/leistungen/","Folgen Sie LimpiaGo"]];
+ for(const [path,label] of pages){
+  const html=await textAt(path),footer=html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0]||"";
+  const anchors=[...footer.matchAll(/<a\b[^>]*class="lg-footer-social"[^>]*>/g)].map(m=>m[0]);
+  assert.equal(anchors.length,1,path);
+  assert.ok(anchors[0].includes('href="'+FACEBOOK_URL+'"'),path);
+  assert.ok(anchors[0].includes('target="_blank"')&&anchors[0].includes('rel="noopener noreferrer"'),path);
+  assert.ok(anchors[0].includes('aria-label="'+label),path);
+  assert.ok(!footer.includes("instagram.com"),path+" no unverified social");
+ }
+ const home=await textAt("/");
+ assert.ok(home.includes('"sameAs":["'+FACEBOOK_URL+'"]'),"official Organization profile");
+ for(const path of ["/admin/","/staff/","/cliente/","/en/account/","/de/konto/","/evaluar/"]){
+  const html=await textAt(path);assert.ok(!html.includes('class="lg-footer-social"'),path);
+ }
 });
