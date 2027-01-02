@@ -31,7 +31,9 @@ jobs:
             curl -fsSI "http://127.0.0.1:8787$p" | grep -iq '^x-robots-tag: noindex, nofollow'
           done
           curl -fsS http://127.0.0.1:8787/robots.txt | grep -q 'Disallow: /'
-          response=$(curl -sS -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8787' -d '{}' http://127.0.0.1:8787/api/bookings/)
+          response=$(curl -sS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8787/api/bookings/)
           echo "$response"
           echo "$response" | grep -q 'Isolated preview; booking disabled'
+          invalid=$(curl -sS -H 'Content-Type: application/json' -H 'Origin: https://example.invalid' -d '{}' http://127.0.0.1:8787/api/bookings/)
+          echo "$invalid" | grep -q 'Invalid origin'
           echo 'Guarded preview cannot send booking data to any upstream.'
