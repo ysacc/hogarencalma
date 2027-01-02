@@ -89,3 +89,23 @@ test("First-touch UTM and landing survive navigation without submitting private 
  assert.match(body.notes,/LG-ORIG:\/en\/;lang=en;ref=unknown;src=google;med=organic;cmp=enero/);
  assert.ok(!body.notes.includes("secret"));
 }));
+
+test("Official Facebook link is visible and opens separately on public localized pages",()=>withPage({viewport:{width:390,height:844}},async(page,calls)=>{
+ const url="https://www.facebook.com/profile.php?id=61598318040680";
+ await page.context().route("https://www.facebook.com/**",route=>route.fulfill({contentType:"text/html",body:"<h1>Facebook destination QA only</h1>"}));
+ for(const [path,label] of [["/","Sigue a LimpiaGo en Facebook"],["/en/","Follow LimpiaGo on Facebook"],["/de/","Folgen Sie LimpiaGo auf Facebook"],["/servicios/","Sigue a LimpiaGo en Facebook"]]){
+  await page.goto(base+path);
+  const link=page.getByRole("link",{name:new RegExp(label)});
+  await visible(link);
+  assert.equal(await link.getAttribute("href"),url,path);
+  const box=await link.boundingBox();assert.ok(box&&box.height>=44,path+" touch target");
+  await noOverflow(page,path);
+  const opening=page.waitForEvent("popup");
+  await link.click();
+  const popup=await opening;
+  await popup.waitForURL(url);
+  await popup.close();
+  assert.equal(page.url(),base+path,path+" retains site");
+ }
+ assert.equal(calls.length,0,"social links don't trigger bookings");
+}));
