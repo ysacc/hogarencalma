@@ -29,7 +29,9 @@ p=Path('src/app/api/bookings/route.ts')
 s=p.read_text()
 a='  const ip=(request.headers'
 assert a in s
-s=s.replace(a,'  return fail(503,"Isolated preview; booking disabled");\n'+a,1)
+start=s.index(a)
+end=s.index(' }catch',start)
+s=s[:start]+'  return fail(503,"Isolated preview; booking disabled");\n'+s[end:]
 p.write_text(s)
 PY
 npm test
